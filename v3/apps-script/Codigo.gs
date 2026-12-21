@@ -178,7 +178,8 @@ function usuarios_() {
   var c = cache.get('usuarios');
   if (c) return JSON.parse(c);
   var sh = hoja_('Usuarios');
-  var vals = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, HOJAS.Usuarios.length).getValues() : [];
+  var ult = ultimaFila_(sh);
+  var vals = ult > 1 ? sh.getRange(2, 1, ult - 1, HOJAS.Usuarios.length).getValues() : [];
   var lista = vals.map(function (r, i) {
     return {
       fila: i + 2, usuario: String(r[0]).trim().toLowerCase(), nombre: String(r[1]).trim(),
@@ -243,8 +244,8 @@ function guardar_(user, r) {
   if (!lock.tryLock(25000)) throw errorV3_('OCUPADO', 'El servidor está ocupado, se reintentará.');
   try {
     var shR = hoja_('Registros');
-    if (shR.getLastRow() > 1) {
-      var existe = shR.getRange(2, 1, shR.getLastRow() - 1, 1).createTextFinder(reg.id).matchEntireCell(true).findNext();
+    if (ultimaFila_(shR) > 1) {
+      var existe = shR.getRange(2, 1, ultimaFila_(shR) - 1, 1).createTextFinder(reg.id).matchEntireCell(true).findNext();
       if (existe) return { ok: true, id: reg.id, duplicado: true };
     }
 
@@ -252,13 +253,13 @@ function guardar_(user, r) {
     var filaReg = [reg.id, ahora, reg.fechaCampo, reg.division, reg.responsable, reg.linea, reg.perfilador, reg.piquete,
       reg.tipoApoyo, reg.modo, reg.cant, reg.ladoA, reg.ladoB, reg.lat, reg.lng, reg.precision, reg.observaciones,
       user.usuario, reg.versionApp, 'ACTIVO', 'APP'].map(seguro_);
-    shR.getRange(shR.getLastRow() + 1, 1, 1, filaReg.length).setValues([filaReg]);
+    shR.getRange(ultimaFila_(shR) + 1, 1, 1, filaReg.length).setValues([filaReg]);
 
     var shL = hoja_('Lecturas');
     var filasL = reg.matriz.map(function (vals, idx) {
       return [reg.id, reg.linea, reg.piquete, reg.cant - idx].map(seguro_).concat(vals);
     });
-    shL.getRange(shL.getLastRow() + 1, 1, filasL.length, HOJAS.Lecturas.length).setValues(filasL);
+    shL.getRange(ultimaFila_(shL) + 1, 1, filasL.length, HOJAS.Lecturas.length).setValues(filasL);
     SpreadsheetApp.flush();
   } finally {
     lock.releaseLock();
@@ -427,8 +428,17 @@ function hoja_(nombre) {
 
 function filas_(nombre) {
   var sh = hoja_(nombre);
-  var n = sh.getLastRow() - 1;
+  var n = ultimaFila_(sh) - 1;
   return n > 0 ? sh.getRange(2, 1, n, HOJAS[nombre].length).getValues() : [];
+}
+
+/** Última fila con dato en la columna A (las casillas de verificación vacías no cuentan). */
+function ultimaFila_(sh) {
+  var n = sh.getLastRow();
+  if (n < 2) return n;
+  var col = sh.getRange(1, 1, n, 1).getValues();
+  for (var i = n - 1; i >= 0; i--) if (String(col[i][0]) !== '') return i + 1;
+  return 0;
 }
 
 function esVerdadero_(v) {
@@ -477,6 +487,12 @@ function configurarPlanilla() {
     sh.setFrozenRows(1);
   });
 
+  // Si quedaron filas sin dato en la columna A (p. ej. casillas en FALSE), se limpian
+  ['Lineas', 'Responsables', 'TiposApoyo', 'Usuarios'].forEach(function (n) {
+    var sh = ss.getSheetByName(n), ult = ultimaFila_(sh);
+    if (sh.getLastRow() > ult) sh.getRange(ult + 1, 1, sh.getLastRow() - ult, sh.getMaxColumns()).clearContent();
+  });
+
   // Formatos y validaciones
   var shR = ss.getSheetByName('Registros');
   shR.getRange('B2:C').setNumberFormat('dd/MM/yyyy HH:mm');
@@ -485,17 +501,17 @@ function configurarPlanilla() {
   shR.getRange('T2:T').setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(['ACTIVO', 'ANULADO'], true).build());
   ss.getSheetByName('Lecturas').getRange(2, 5, ss.getSheetByName('Lecturas').getMaxRows() - 1, 12).setNumberFormat('0.0#');
   ss.getSheetByName('Usuarios').getRange('C2:C').setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(['ADMIN', 'CARGA'], true).build());
-  ss.getSheetByName('Usuarios').getRange('D2:D').insertCheckboxes();
+  ss.getSheetByName('Usuarios').getRange('D2:D').setDataValidation(SpreadsheetApp.newDataValidation().requireCheckbox().build());
   ss.getSheetByName('Usuarios').getRange('E:F').setFontColor('#999999');
-  ss.getSheetByName('Lineas').getRange('B2:B').insertCheckboxes();
-  ss.getSheetByName('Responsables').getRange('C2:C').insertCheckboxes();
+  ss.getSheetByName('Lineas').getRange('B2:B').setDataValidation(SpreadsheetApp.newDataValidation().requireCheckbox().build());
+  ss.getSheetByName('Responsables').getRange('C2:C').setDataValidation(SpreadsheetApp.newDataValidation().requireCheckbox().build());
   ss.getSheetByName('Responsables').getRange('A2:A').setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(DIVISIONES, true).build());
   ss.getSheetByName('TiposApoyo').getRange('B2:B').setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(Object.keys(MODOS), true).build());
-  ss.getSheetByName('TiposApoyo').getRange('C2:C').insertCheckboxes();
+  ss.getSheetByName('TiposApoyo').getRange('C2:C').setDataValidation(SpreadsheetApp.newDataValidation().requireCheckbox().build());
 
   // Catálogos iniciales
   var shT = ss.getSheetByName('TiposApoyo');
-  if (shT.getLastRow() < 2) {
+  if (ultimaFila_(shT) < 2) {
     shT.getRange(2, 1, 4, 3).setValues([
       ['SUSPENSION SIMPLE', 'SS', false],
       ['SUSPENSION DOBLE', 'SD_RS', false],
@@ -506,13 +522,13 @@ function configurarPlanilla() {
   var v2 = null;
   try { v2 = SpreadsheetApp.openById(V3.OLD_SS_ID).getSheetByName('Datos'); } catch (e) { v2 = null; }
   var shLin = ss.getSheetByName('Lineas');
-  if (shLin.getLastRow() < 2 && v2) {
+  if (ultimaFila_(shLin) < 2 && v2) {
     var lin = v2.getRange('A2:A' + v2.getLastRow()).getValues().map(function (r) { return String(r[0]).trim(); })
       .filter(function (x, i, a) { return x && a.indexOf(x) === i; });
     if (lin.length) shLin.getRange(2, 1, lin.length, 2).setValues(lin.map(function (x) { return [x, true]; }));
   }
   var shResp = ss.getSheetByName('Responsables');
-  if (shResp.getLastRow() < 2 && v2) {
+  if (ultimaFila_(shResp) < 2 && v2) {
     var cols = { B: 'Cordoba', C: 'Reolin', D: 'Isla Verde', E: 'Levalle' }, filasResp = [];
     Object.keys(cols).forEach(function (col) {
       v2.getRange(col + '3:' + col + v2.getLastRow()).getValues().forEach(function (r) {
@@ -522,7 +538,7 @@ function configurarPlanilla() {
     if (filasResp.length) shResp.getRange(2, 1, filasResp.length, 3).setValues(filasResp);
   }
   var shU = ss.getSheetByName('Usuarios');
-  if (shU.getLastRow() < 2) shU.getRange(2, 1, 1, 4).setValues([['angel', 'Angel Sridi', 'ADMIN', true]]);
+  if (ultimaFila_(shU) < 2) shU.getRange(2, 1, 1, 4).setValues([['angel', 'Angel Sridi', 'ADMIN', true]]);
 
   // Quitar la hoja vacía por defecto
   ['Hoja 1', 'Sheet1', 'Hoja1'].forEach(function (n) {
@@ -563,8 +579,10 @@ function establecerClave() {
 
 function importarDesdeV2() {
   var res = migrar_();
-  SpreadsheetApp.getUi().alert('Importación terminada', 'Piquetes importados: ' + res.importados +
-    '\nYa existentes (salteados): ' + res.salteados + '\nHojas revisadas: ' + res.hojas, SpreadsheetApp.getUi().ButtonSet.OK);
+  var msg = 'Piquetes importados: ' + res.importados + '\nYa existentes (salteados): ' + res.salteados + '\nHojas revisadas: ' + res.hojas;
+  Logger.log(msg);
+  try { SpreadsheetApp.getUi().alert('Importación terminada', msg, SpreadsheetApp.getUi().ButtonSet.OK); } catch (e) { /* ejecutado desde el editor */ }
+  return res;
 }
 
 function migrar_() {
@@ -613,15 +631,15 @@ function migrar_() {
   });
 
   if (nuevosR.length) {
-    shR.getRange(shR.getLastRow() + 1, 1, nuevosR.length, HOJAS.Registros.length).setValues(nuevosR);
-    shL.getRange(shL.getLastRow() + 1, 1, nuevosL.length, HOJAS.Lecturas.length).setValues(nuevosL);
+    shR.getRange(ultimaFila_(shR) + 1, 1, nuevosR.length, HOJAS.Registros.length).setValues(nuevosR);
+    shL.getRange(ultimaFila_(shL) + 1, 1, nuevosL.length, HOJAS.Lecturas.length).setValues(nuevosL);
   }
   // Asegurar que las líneas migradas existan en el catálogo
   var cat = {};
   filas_('Lineas').forEach(function (r) { cat[String(r[0]).trim()] = true; });
   var faltan = [];
   nuevosR.forEach(function (r) { if (!cat[r[5]]) { cat[r[5]] = true; faltan.push([r[5], true]); } });
-  if (faltan.length) { var shLin = hoja_('Lineas'); shLin.getRange(shLin.getLastRow() + 1, 1, faltan.length, 2).setValues(faltan); }
+  if (faltan.length) { var shLin = hoja_('Lineas'); shLin.getRange(ultimaFila_(shLin) + 1, 1, faltan.length, 2).setValues(faltan); }
   CacheService.getScriptCache().removeAll(['catalogos', 'lineas']);
   return { importados: nuevosR.length, salteados: salteados, hojas: hojas };
 }
