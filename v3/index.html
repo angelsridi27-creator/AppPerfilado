@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0b4fa8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; worker-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'none'; object-src 'none'">
+  <title>Perfilado de Aisladores v3</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <style>
+    :root {
+      --azul: #0b4fa8; --azul-osc: #083a7a; --azul-claro: #e8f0fb;
+      --verde: #157347; --rojo: #b42318; --ambar: #b54708; --amarillo: #fff3a0;
+      --gris: #5b6472; --borde: #c9d1dc; --fondo: #f2f4f7; --blanco: #fff; --texto: #1d2433;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: var(--fondo); color: var(--texto); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 16px; }
+    body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+    [hidden] { display: none !important; }
+    header.top { position: sticky; top: 0; z-index: 20; background: var(--azul); color: #fff; padding: 10px 14px; padding-top: calc(10px + env(safe-area-inset-top)); display: flex; align-items: center; gap: 10px; }
+    header.top h1 { font-size: 1.05rem; margin: 0; flex: 1; line-height: 1.2; }
+    header.top small { display: block; font-weight: 400; opacity: .85; font-size: .75rem; }
+    .chip { font-size: .72rem; padding: 3px 8px; border-radius: 99px; background: rgba(255,255,255,.18); white-space: nowrap; }
+    .chip.offline { background: #ffd166; color: #000; }
+    main { max-width: 820px; margin: 0 auto; padding: 12px; }
+    .card { background: var(--blanco); border-radius: 12px; padding: 14px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(16,24,40,.08); }
+    .card h2 { font-size: .95rem; margin: 0 0 10px; color: var(--azul-osc); display: flex; align-items: center; gap: 8px; }
+    .card h2 .num { background: var(--azul); color: #fff; width: 22px; height: 22px; border-radius: 50%; display: inline-grid; place-items: center; font-size: .75rem; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 420px) { .grid2.resp { grid-template-columns: 1fr; } }
+    .campo { margin-bottom: 10px; position: relative; }
+    label { display: block; font-size: .8rem; font-weight: 600; margin-bottom: 4px; color: #344054; }
+    label .req { color: var(--rojo); }
+    input, select, textarea { width: 100%; padding: 10px; border: 1px solid var(--borde); border-radius: 8px; font-size: 1rem; background: #fff; color: var(--texto); font-family: inherit; }
+    input:focus, select:focus, textarea:focus { outline: 2px solid var(--azul); outline-offset: -1px; border-color: var(--azul); }
+    input.invalido, select.invalido { border-color: var(--rojo); background: #fff5f4; }
+    textarea { min-height: 70px; resize: vertical; }
+    .ayuda { font-size: .75rem; color: var(--gris); margin-top: 3px; }
+    .ayuda.ok { color: var(--verde); } .ayuda.mal { color: var(--rojo); }
+    button { font-family: inherit; font-size: 1rem; border-radius: 8px; border: 0; padding: 11px 14px; cursor: pointer; font-weight: 600; }
+    button:disabled { opacity: .55; cursor: not-allowed; }
+    .btn { background: var(--azul); color: #fff; }
+    .btn-verde { background: var(--verde); color: #fff; }
+    .btn-sec { background: var(--azul-claro); color: var(--azul-osc); }
+    .btn-peligro { background: #fde8e6; color: var(--rojo); }
+    .btn-chico { padding: 7px 10px; font-size: .85rem; }
+    .btn-ancho { width: 100%; }
+    .fila-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+    /* Buscador de líneas */
+    .lista-sug { position: absolute; left: 0; right: 0; top: 100%; z-index: 30; background: #fff; border: 1px solid var(--borde); border-radius: 8px; box-shadow: 0 8px 20px rgba(0,0,0,.15); max-height: 260px; overflow-y: auto; margin-top: 2px; }
+    .lista-sug div { padding: 10px 12px; border-bottom: 1px solid #eef1f5; font-size: .9rem; cursor: pointer; }
+    .lista-sug div:hover, .lista-sug div.activo { background: var(--azul-claro); }
+    .lista-sug .vacio { color: var(--gris); font-style: italic; cursor: default; }
+    /* Matriz */
+    .tabla-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin-bottom: 10px; }
+    table.matriz { border-collapse: collapse; width: 100%; min-width: 280px; font-size: .8rem; }
+    table.matriz th, table.matriz td { border: 1px solid #1d2433; text-align: center; padding: 0; }
+    table.matriz th.cab { background: #000080; color: #fff; padding: 6px 2px; font-size: .72rem; }
+    table.matriz th.lado { background: #ffff00; color: #000; padding: 4px; }
+    table.matriz td.n { background: #ffff00; font-weight: 700; width: 38px; }
+    table.matriz th.div, table.matriz td.div { border-right: 3px solid #000; }
+    table.matriz input { border: 0; border-radius: 0; padding: 9px 2px; text-align: center; font-size: .95rem; min-width: 44px; background: transparent; }
+    table.matriz input:focus { background: var(--azul-claro); outline: 2px solid var(--azul); }
+    table.matriz input.invalido { background: #ffd9d4; }
+    .lienzo { width: 100%; height: 220px; display: block; background: #fff; border: 1px solid #e4e7ec; border-radius: 8px; }
+    /* Avisos */
+    .aviso { padding: 10px 12px; border-radius: 8px; font-size: .88rem; margin-bottom: 10px; }
+    .aviso.info { background: var(--azul-claro); color: var(--azul-osc); }
+    .aviso.ok { background: #e3f4ea; color: var(--verde); }
+    .aviso.error { background: #fde8e6; color: var(--rojo); }
+    .aviso.alerta { background: #fff4e5; color: var(--ambar); }
+    #toast { position: fixed; left: 50%; bottom: calc(76px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: #1d2433; color: #fff; padding: 10px 16px; border-radius: 10px; font-size: .9rem; z-index: 50; max-width: 92vw; box-shadow: 0 6px 18px rgba(0,0,0,.3); }
+    #banner-update { position: fixed; top: 0; left: 0; right: 0; z-index: 60; background: var(--verde); color: #fff; padding: 10px 14px; display: flex; gap: 10px; align-items: center; justify-content: space-between; padding-top: calc(10px + env(safe-area-inset-top)); }
+    #banner-update button { background: #fff; color: var(--verde); padding: 7px 12px; }
+    /* Navegación inferior */
+    nav.tabs { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid var(--borde); display: grid; grid-template-columns: repeat(4, 1fr); z-index: 20; padding-bottom: env(safe-area-inset-bottom); }
+    nav.tabs button { background: none; color: var(--gris); border-radius: 0; padding: 8px 2px 10px; font-size: .72rem; display: flex; flex-direction: column; align-items: center; gap: 2px; position: relative; }
+    nav.tabs button .ico { font-size: 1.25rem; }
+    nav.tabs button.activo { color: var(--azul); }
+    nav.tabs .badge { position: absolute; top: 4px; left: 55%; background: var(--rojo); color: #fff; border-radius: 99px; font-size: .65rem; padding: 1px 6px; }
+    /* Listas */
+    ul.lista { list-style: none; margin: 0; padding: 0; }
+    ul.lista li { border: 1px solid #e4e7ec; border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; background: #fafbfc; }
+    ul.lista li .tit { font-weight: 600; font-size: .9rem; word-break: break-word; }
+    ul.lista li .sub { font-size: .78rem; color: var(--gris); margin: 3px 0 8px; }
+    ul.lista li.rechazado { border-color: #f4b4ac; background: #fff7f6; }
+    .vacio { text-align: center; color: var(--gris); font-style: italic; padding: 16px; font-size: .9rem; }
+    .login { max-width: 380px; margin: 40px auto; }
+    .login .logo { text-align: center; margin-bottom: 12px; }
+    .login .logo img { width: 72px; height: 72px; border-radius: 16px; }
+    .kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: .88rem; }
+    .kv dt { color: var(--gris); } .kv dd { margin: 0; word-break: break-all; }
+  </style>
+</head>
+<body>
+  <div id="banner-update" hidden>
+    <span>Hay una versión nueva de la app.</span>
+    <button type="button" id="btn-actualizar-app">Actualizar</button>
+  </div>
+
+  <header class="top">
+    <h1>Perfilado de Aisladores<small id="hdr-sub">v3</small></h1>
+    <span id="chip-red" class="chip">En línea</span>
+  </header>
+
+  <!-- ============ LOGIN ============ -->
+  <section id="vista-login" hidden>
+    <main>
+      <div class="card login">
+        <div class="logo"><img src="icons/icon-192.png" alt=""></div>
+        <h2 style="justify-content:center">Ingresar</h2>
+        <div id="login-msg"></div>
+        <form id="form-login" autocomplete="on">
+          <div class="campo">
+            <label for="login-usuario">Usuario</label>
+            <input id="login-usuario" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+          </div>
+          <div class="campo">
+            <label for="login-clave">Clave</label>
+            <input id="login-clave" name="password" type="password" autocomplete="current-password" required>
+          </div>
+          <button class="btn btn-ancho" id="btn-login" type="submit">Ingresar</button>
+        </form>
+        <p class="ayuda" style="text-align:center;margin-top:12px">La clave la asigna el administrador desde la planilla.</p>
+      </div>
+    </main>
+  </section>
+
+  <!-- ============ APP ============ -->
+  <section id="vista-app" hidden>
+    <main>
+      <!-- CARGAR -->
+      <div id="tab-cargar" class="tab">
+        <div id="aviso-catalogos"></div>
+        <form id="form-perfilado" novalidate>
+          <div class="card">
+            <h2><span class="num">1</span>Datos de cabecera</h2>
+            <div class="grid2 resp">
+              <div class="campo">
+                <label for="division">División <span class="req">*</span></label>
+                <select id="division"></select>
+              </div>
+              <div class="campo">
+                <label for="responsable">Jefe de trabajo / Resp. <span class="req">*</span></label>
+                <select id="responsable"></select>
+              </div>
+            </div>
+            <div class="campo">
+              <label for="linea">Línea de Alta Tensión <span class="req">*</span></label>
+              <input id="linea" placeholder="Escribí para buscar (ej: abasto malvinas)" autocomplete="off" spellcheck="false">
+              <div id="linea-sug" class="lista-sug" hidden></div>
+              <div id="linea-ayuda" class="ayuda"></div>
+            </div>
+            <div class="grid2 resp">
+              <div class="campo">
+                <label for="perfilador">Perfilador / Equipo <span class="req">*</span></label>
+                <input id="perfilador" placeholder="Ej: TEREX" maxlength="60">
+              </div>
+              <div class="campo">
+                <label for="piquete">Piquete / Apoyo N° <span class="req">*</span></label>
+                <input id="piquete" placeholder="Ej: 19" maxlength="20" inputmode="text">
+                <div id="piquete-ayuda" class="ayuda"></div>
+              </div>
+            </div>
+            <div class="campo">
+              <label>Ubicación GPS</label>
+              <div class="fila-btns" style="align-items:center">
+                <input id="gps" readonly style="flex:1;min-width:0" placeholder="Obteniendo GPS…">
+                <button type="button" class="btn-sec btn-chico" id="btn-gps">↻ GPS</button>
+              </div>
+              <div id="gps-ayuda" class="ayuda">Solicitando ubicación…</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2><span class="num">2</span>Cadena y lecturas</h2>
+            <div class="grid2 resp">
+              <div class="campo">
+                <label for="tipo">Tipo de apoyo / cadena <span class="req">*</span></label>
+                <select id="tipo"></select>
+              </div>
+              <div class="campo">
+                <label for="cant">Aisladores por cadena</label>
+                <select id="cant"></select>
+              </div>
+            </div>
+            <div class="grid2" id="box-lados">
+              <div class="campo">
+                <label for="lado-a">Nombre lado A <span class="req" id="req-a"></span></label>
+                <input id="lado-a" placeholder="LADO A" maxlength="40">
+              </div>
+              <div class="campo" id="box-lado-b">
+                <label for="lado-b">Nombre lado B <span class="req" id="req-b"></span></label>
+                <input id="lado-b" placeholder="LADO B" maxlength="40">
+              </div>
+            </div>
+            <p class="ayuda" style="margin-top:0">Aisladores numerados a partir del conductor. Enter pasa al casillero de abajo.</p>
+            <div id="matrices"></div>
+          </div>
+
+          <div class="card">
+            <h2><span class="num">3</span>Curva de perfilado</h2>
+            <div class="campo">
+              <label for="curva-sel">Ver curva de</label>
+              <select id="curva-sel"></select>
+            </div>
+            <canvas id="curva" class="lienzo"></canvas>
+          </div>
+
+          <div class="card">
+            <h2><span class="num">4</span>Observaciones</h2>
+            <div class="campo">
+              <textarea id="obs" maxlength="500" placeholder="Estado general, aisladores dañados, etc."></textarea>
+            </div>
+            <div id="form-msg"></div>
+            <button type="submit" class="btn btn-ancho" id="btn-guardar">💾 Guardar piquete</button>
+            <button type="button" class="btn-sec btn-ancho" id="btn-limpiar" style="margin-top:8px">Limpiar lecturas</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- PENDIENTES -->
+      <div id="tab-pendientes" class="tab" hidden>
+        <div class="card">
+          <h2>Envíos pendientes</h2>
+          <p class="ayuda" style="margin-top:0">Todo se guarda primero en el teléfono y se envía solo cuando hay señal.</p>
+          <div id="sync-msg"></div>
+          <ul id="lista-pendientes" class="lista"></ul>
+          <button type="button" class="btn btn-ancho" id="btn-sync">🔄 Enviar ahora</button>
+        </div>
+      </div>
+
+      <!-- REPORTES -->
+      <div id="tab-reportes" class="tab" hidden>
+        <div class="card">
+          <h2>Reportes por línea</h2>
+          <div class="campo">
+            <input id="rep-filtro" placeholder="Filtrar líneas…" autocomplete="off">
+          </div>
+          <div id="rep-msg"></div>
+          <ul id="lista-lineas" class="lista"></ul>
+          <button type="button" class="btn-sec btn-ancho" id="btn-rep-actualizar">🔄 Actualizar lista</button>
+        </div>
+      </div>
+
+      <!-- AJUSTES -->
+      <div id="tab-ajustes" class="tab" hidden>
+        <div class="card">
+          <h2>Sesión</h2>
+          <dl class="kv" id="info-sesion"></dl>
+          <div class="fila-btns" style="margin-top:12px">
+            <button type="button" class="btn-sec" id="btn-catalogos">🔄 Actualizar catálogos</button>
+            <button type="button" class="btn-peligro" id="btn-salir">Cerrar sesión</button>
+          </div>
+          <div id="ajustes-msg" style="margin-top:10px"></div>
+        </div>
+        <div class="card">
+          <h2>Servidor</h2>
+          <p class="ayuda" style="margin-top:0">Solo para el administrador. Dejar vacío para usar el servidor por defecto.</p>
+          <div class="campo">
+            <label for="api-url">Dirección del Apps Script (…/exec)</label>
+            <input id="api-url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" spellcheck="false">
+          </div>
+          <button type="button" class="btn-sec" id="btn-api-guardar">Guardar dirección</button>
+        </div>
+      </div>
+    </main>
+
+    <nav class="tabs">
+      <button type="button" data-tab="cargar" class="activo"><span class="ico">📝</span>Cargar</button>
+      <button type="button" data-tab="pendientes"><span class="ico">📤</span>Pendientes<span class="badge" id="badge-pend" hidden>0</span></button>
+      <button type="button" data-tab="reportes"><span class="ico">📄</span>Reportes</button>
+      <button type="button" data-tab="ajustes"><span class="ico">⚙️</span>Ajustes</button>
+    </nav>
+  </section>
+
+  <div id="toast" hidden></div>
+
+  <script src="config.js"></script>
+  <script src="vendor/jspdf.umd.min.js" defer></script>
+  <script src="pdf.js" defer></script>
+  <script src="app.js" defer></script>
+</body>
+</html>
