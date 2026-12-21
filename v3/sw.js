@@ -3,7 +3,7 @@
  * - HTML/JS: primero red (con límite de tiempo), si no hay señal usa la copia guardada.
  * - Nunca intercepta las llamadas al Apps Script (POST a script.google.com).
  */
-var VERSION = '3.0.0';
+var VERSION = '3.0.1';
 var PREFIJO = 'perfilado-v3-';
 var CACHE = PREFIJO + VERSION;
 var APP = [
@@ -32,7 +32,8 @@ self.addEventListener('message', function (e) {
 function redConLimite(req, ms) {
   return new Promise(function (resolve, reject) {
     var t = setTimeout(function () { reject(new Error('timeout')); }, ms);
-    fetch(req, { cache: 'no-cache' }).then(function (r) { clearTimeout(t); resolve(r); }, function (err) { clearTimeout(t); reject(err); });
+    // Pedido nuevo (no se reutiliza el original: los de navegación no admiten opciones)
+    fetch(new Request(req.url, { cache: 'no-cache', credentials: 'same-origin' })).then(function (r) { clearTimeout(t); resolve(r); }, function (err) { clearTimeout(t); reject(err); });
   });
 }
 
