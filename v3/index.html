@@ -3,280 +3,389 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#0b4fa8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; worker-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'none'; object-src 'none'">
+  <meta name="theme-color" content="#12355B">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; worker-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'none'; object-src 'none'">
   <title>Perfilado de Aisladores v3</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="preload" href="fonts/plex-sans-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/plex-sans-600.woff2" as="font" type="font/woff2" crossorigin>
   <style>
+    @font-face { font-family: 'Plex'; src: url(fonts/plex-sans-400.woff2) format('woff2'); font-weight: 400; font-display: swap; }
+    @font-face { font-family: 'Plex'; src: url(fonts/plex-sans-500.woff2) format('woff2'); font-weight: 500; font-display: swap; }
+    @font-face { font-family: 'Plex'; src: url(fonts/plex-sans-600.woff2) format('woff2'); font-weight: 600; font-display: swap; }
+    @font-face { font-family: 'Plex'; src: url(fonts/plex-sans-700.woff2) format('woff2'); font-weight: 700; font-display: swap; }
+    @font-face { font-family: 'PlexMono'; src: url(fonts/plex-mono-500.woff2) format('woff2'); font-weight: 500; font-display: swap; }
+    @font-face { font-family: 'PlexMono'; src: url(fonts/plex-mono-600.woff2) format('woff2'); font-weight: 600; font-display: swap; }
+
     :root {
-      --azul: #0b4fa8; --azul-osc: #083a7a; --azul-claro: #e8f0fb;
-      --verde: #157347; --rojo: #b42318; --ambar: #b54708; --amarillo: #fff3a0;
-      --gris: #5b6472; --borde: #c9d1dc; --fondo: #f2f4f7; --blanco: #fff; --texto: #1d2433;
+      --marino: #12355B; --marino-osc: #0B2440; --marino-claro: #E6EDF5;
+      --ambar: #F2A900; --ambar-claro: #FFF4D1; --ambar-texto: #7A5A00;
+      --verde: #1E8E5A; --verde-claro: #EEF6F1; --verde-texto: #1E6B47;
+      --rojo: #B42318; --rojo-claro: #FDECEA; --rojo-borde: #F5C2BC;
+      --naranja: #B45309;
+      --fondo: #F3F5F8; --blanco: #FFFFFF; --texto: #0F1B2D; --texto-2: #3A4A5E; --gris: #5B6B7F;
+      --borde: #D5DCE4; --linea: #E3E8EE;
+      --mono: 'PlexMono', ui-monospace, 'SF Mono', Menlo, monospace;
+      --sombra: 0 1px 2px rgba(15,27,45,.06);
     }
-    * { box-sizing: border-box; }
-    html, body { margin: 0; background: var(--fondo); color: var(--texto); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 16px; }
-    body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; background: var(--fondo); color: var(--texto); font-family: 'Plex', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; font-size: 16px; }
+    body { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+    body.sin-nav { padding-bottom: 0; }
     [hidden] { display: none !important; }
-    header.top { position: sticky; top: 0; z-index: 20; background: var(--azul); color: #fff; padding: 10px 14px; padding-top: calc(10px + env(safe-area-inset-top)); display: flex; align-items: center; gap: 10px; }
-    header.top h1 { font-size: 1.05rem; margin: 0; flex: 1; line-height: 1.2; }
-    header.top small { display: block; font-weight: 400; opacity: .85; font-size: .75rem; }
-    .chip { font-size: .72rem; padding: 3px 8px; border-radius: 99px; background: rgba(255,255,255,.18); white-space: nowrap; }
-    .chip.offline { background: #ffd166; color: #000; }
-    main { max-width: 820px; margin: 0 auto; padding: 12px; }
-    .card { background: var(--blanco); border-radius: 12px; padding: 14px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(16,24,40,.08); }
-    .card h2 { font-size: .95rem; margin: 0 0 10px; color: var(--azul-osc); display: flex; align-items: center; gap: 8px; }
-    .card h2 .num { background: var(--azul); color: #fff; width: 22px; height: 22px; border-radius: 50%; display: inline-grid; place-items: center; font-size: .75rem; }
-    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    @media (max-width: 420px) { .grid2.resp { grid-template-columns: 1fr; } }
-    .campo { margin-bottom: 10px; position: relative; }
-    label { display: block; font-size: .8rem; font-weight: 600; margin-bottom: 4px; color: #344054; }
-    label .req { color: var(--rojo); }
-    input, select, textarea { width: 100%; padding: 10px; border: 1px solid var(--borde); border-radius: 8px; font-size: 1rem; background: #fff; color: var(--texto); font-family: inherit; }
-    input:focus, select:focus, textarea:focus { outline: 2px solid var(--azul); outline-offset: -1px; border-color: var(--azul); }
-    input.invalido, select.invalido { border-color: var(--rojo); background: #fff5f4; }
-    textarea { min-height: 70px; resize: vertical; }
-    .ayuda { font-size: .75rem; color: var(--gris); margin-top: 3px; }
-    .ayuda.ok { color: var(--verde); } .ayuda.mal { color: var(--rojo); }
-    button { font-family: inherit; font-size: 1rem; border-radius: 8px; border: 0; padding: 11px 14px; cursor: pointer; font-weight: 600; }
+    .mono { font-family: var(--mono); }
+    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+    /* Encabezado */
+    header.top { position: sticky; top: 0; z-index: 20; background: var(--marino); color: #fff; padding: 14px 18px 14px; padding-top: calc(14px + env(safe-area-inset-top)); display: flex; align-items: center; gap: 12px; }
+    header.top .tit { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    header.top h1 { font-size: 18px; margin: 0; font-weight: 700; line-height: 1.2; }
+    header.top small { font-size: 12px; color: #C9D6E6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pill-red { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; background: rgba(255,255,255,.12); padding: 6px 10px; border-radius: 999px; white-space: nowrap; }
+    .pill-red::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #3CCB7F; }
+    .pill-red.offline { background: var(--ambar); color: var(--texto); }
+    .pill-red.offline::before { background: var(--texto); }
+
+    main { max-width: 640px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+    .card { background: var(--blanco); border-radius: 16px; padding: 18px 16px; box-shadow: var(--sombra); display: flex; flex-direction: column; gap: 14px; }
+    .card h2 { font-size: 16px; font-weight: 600; margin: 0; display: flex; align-items: center; gap: 10px; }
+    .num { font-family: var(--mono); font-size: 12px; font-weight: 600; color: var(--marino); background: var(--marino-claro); padding: 4px 8px; border-radius: 6px; }
+    .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .campo { display: flex; flex-direction: column; gap: 6px; position: relative; min-width: 0; }
+    label, .etq { font-size: 12px; font-weight: 600; color: var(--texto-2); }
+    .req { color: var(--rojo); }
+    input, select, textarea { width: 100%; height: 46px; padding: 0 12px; border: 1px solid var(--borde); border-radius: 10px; font-size: 15px; background: #fff; color: var(--texto); font-family: inherit; }
+    select { appearance: none; -webkit-appearance: none; padding-right: 34px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24'%3E%3Cpath d='M6 9l6 6 6-6' stroke='%235B6B7F' stroke-width='2' fill='none'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; }
+    textarea { height: auto; min-height: 84px; padding: 12px; line-height: 1.45; resize: vertical; }
+    input:focus, select:focus, textarea:focus { outline: 2px solid var(--ambar); outline-offset: 1px; border-color: var(--marino); }
+    input.invalido, select.invalido, textarea.invalido { border-color: var(--rojo); background-color: #FFF6F5; }
+    input.ok-linea { border-color: var(--verde); }
+    #piquete { font-family: var(--mono); font-size: 18px; font-weight: 600; border: 2px solid var(--ambar); }
+    .ayuda { font-size: 12px; color: var(--gris); }
+    .ayuda.ok { color: var(--verde-texto); } .ayuda.mal { color: var(--rojo); }
+    .tag-kv { font-family: var(--mono); font-size: 11px; font-weight: 600; color: var(--marino); background: var(--ambar-claro); padding: 3px 6px; border-radius: 5px; white-space: nowrap; }
+
+    /* Botones */
+    button { font-family: inherit; cursor: pointer; }
     button:disabled { opacity: .55; cursor: not-allowed; }
-    .btn { background: var(--azul); color: #fff; }
-    .btn-verde { background: var(--verde); color: #fff; }
-    .btn-sec { background: var(--azul-claro); color: var(--azul-osc); }
-    .btn-peligro { background: #fde8e6; color: var(--rojo); }
-    .btn-chico { padding: 7px 10px; font-size: .85rem; }
+    .btn { height: 52px; border: 0; border-radius: 12px; background: var(--marino); color: #fff; font-size: 16px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 0 18px; }
+    .btn:active { background: var(--marino-osc); }
+    .btn-sec { height: 44px; border: 1px solid var(--borde); border-radius: 10px; background: #fff; color: var(--texto-2); font-size: 14px; font-weight: 500; padding: 0 14px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+    .btn-peligro { height: 44px; border: 1px solid var(--rojo-borde); border-radius: 10px; background: #fff; color: var(--rojo); font-size: 14px; font-weight: 500; padding: 0 14px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+    .btn-chico { height: 44px; font-size: 14px; padding: 0 14px; border-radius: 10px; }
     .btn-ancho { width: 100%; }
+    .btn-icono { width: 44px; padding: 0; }
     .fila-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+    svg.i { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+    /* Selectores visuales */
+    .opciones { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .opcion { min-height: 44px; border: 1px solid var(--borde); border-radius: 10px; background: #fff; color: var(--texto-2); font-size: 13px; font-weight: 500; padding: 6px 8px; line-height: 1.2; }
+    .opcion[aria-pressed="true"] { background: var(--marino); border-color: var(--marino); color: #fff; font-weight: 600; }
+    .stepper { display: flex; align-items: center; border: 1px solid var(--borde); border-radius: 10px; overflow: hidden; }
+    .stepper button { width: 44px; height: 44px; border: 0; background: var(--fondo); font-size: 20px; color: var(--marino); }
+    .stepper output { width: 48px; text-align: center; font-family: var(--mono); font-size: 18px; font-weight: 600; }
+    .fila-esp { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .tabs-lado { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); background: #EEF1F5; padding: 4px; border-radius: 12px; gap: 4px; }
+    .tabs-lado button { min-height: 40px; border: 0; border-radius: 9px; background: transparent; font-size: 13px; font-weight: 500; color: var(--gris); padding: 4px 6px; line-height: 1.2; }
+    .tabs-lado button[aria-selected="true"] { background: #fff; color: var(--texto); font-weight: 600; box-shadow: 0 1px 3px rgba(15,27,45,.12); }
+    .opciones.invalido { outline: 2px solid var(--rojo); outline-offset: 4px; border-radius: 12px; }
+    .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+    .chip { height: 34px; padding: 0 12px; border: 1px solid var(--borde); border-radius: 999px; background: #fff; color: var(--texto-2); font-size: 12px; font-weight: 500; }
+    .chip[aria-pressed="true"] { background: var(--marino); border-color: var(--marino); color: #fff; font-weight: 600; }
+
     /* Buscador de líneas */
-    .lista-sug { position: absolute; left: 0; right: 0; top: 100%; z-index: 30; background: #fff; border: 1px solid var(--borde); border-radius: 8px; box-shadow: 0 8px 20px rgba(0,0,0,.15); max-height: 260px; overflow-y: auto; margin-top: 2px; }
-    .lista-sug div { padding: 10px 12px; border-bottom: 1px solid #eef1f5; font-size: .9rem; cursor: pointer; }
-    .lista-sug div:hover, .lista-sug div.activo { background: var(--azul-claro); }
+    .linea-wrap { position: relative; display: flex; align-items: center; }
+    .linea-wrap .tag-kv { position: absolute; left: 10px; pointer-events: none; }
+    .linea-wrap .tag-kv + input { padding-left: 66px; }
+    .lista-sug { position: absolute; left: 0; right: 0; top: 100%; z-index: 30; background: #fff; border: 1px solid var(--borde); border-radius: 12px; box-shadow: 0 12px 28px rgba(15,27,45,.16); max-height: 280px; overflow-y: auto; margin-top: 4px; }
+    .lista-sug div { padding: 11px 12px; border-bottom: 1px solid #EEF1F5; font-size: 14px; cursor: pointer; display: flex; gap: 8px; align-items: center; }
+    .lista-sug div:hover, .lista-sug div.activo { background: var(--marino-claro); }
     .lista-sug .vacio { color: var(--gris); font-style: italic; cursor: default; }
+
+    /* GPS */
+    .gps { display: flex; align-items: center; gap: 10px; background: var(--fondo); border-radius: 10px; padding: 10px 12px; }
+    .gps.ok { background: var(--verde-claro); } .gps.mal { background: #FFF6F5; }
+    .gps .txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+    .gps .coord { font-family: var(--mono); font-size: 13px; font-weight: 500; }
+    .gps button { width: 40px; height: 40px; border: 0; border-radius: 10px; background: #fff; color: var(--marino); display: flex; align-items: center; justify-content: center; }
+
     /* Matriz */
-    .tabla-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin-bottom: 10px; }
-    table.matriz { border-collapse: collapse; width: 100%; min-width: 280px; font-size: .8rem; }
-    table.matriz th, table.matriz td { border: 1px solid #1d2433; text-align: center; padding: 0; }
-    table.matriz th.cab { background: #000080; color: #fff; padding: 6px 2px; font-size: .72rem; }
-    table.matriz th.lado { background: #ffff00; color: #000; padding: 4px; }
-    table.matriz td.n { background: #ffff00; font-weight: 700; width: 38px; }
-    table.matriz th.div, table.matriz td.div { border-right: 3px solid #000; }
-    table.matriz input { border: 0; border-radius: 0; padding: 9px 2px; text-align: center; font-size: .95rem; min-width: 44px; background: transparent; }
-    table.matriz input:focus { background: var(--azul-claro); outline: 2px solid var(--azul); }
-    table.matriz input.invalido { background: #ffd9d4; }
-    .lienzo { width: 100%; height: 220px; display: block; background: #fff; border: 1px solid #e4e7ec; border-radius: 8px; }
+    .tabla-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--borde); border-radius: 12px; }
+    table.matriz { border-collapse: collapse; width: 100%; table-layout: fixed; min-width: 300px; }
+    table.matriz th.cab { background: var(--marino); color: #fff; font-size: 11px; font-weight: 600; height: 34px; padding: 0 2px; }
+    table.matriz th.cab.n { background: var(--ambar); color: var(--texto); width: 42px; }
+    table.matriz th.lado { background: var(--ambar-claro); color: var(--ambar-texto); font-size: 12px; font-weight: 600; height: 28px; padding: 0 4px; }
+    table.matriz td { border-top: 1px solid var(--linea); border-left: 1px solid var(--linea); padding: 0; height: 44px; }
+    table.matriz td.n { background: var(--ambar-claro); color: var(--ambar-texto); font-family: var(--mono); font-weight: 600; text-align: center; border-left: 0; }
+    table.matriz th.div, table.matriz td.div { border-right: 2px solid var(--marino); }
+    table.matriz input { height: 44px; border: 0; border-radius: 0; padding: 0 2px; text-align: center; font-family: var(--mono); font-size: 15px; font-weight: 500; background: transparent; min-width: 0; }
+    table.matriz input:focus { background: var(--marino-claro); outline: 2px solid var(--ambar); outline-offset: -2px; }
+    table.matriz input.invalido { background: var(--rojo-claro); color: var(--rojo); }
+    .lienzo { width: 100%; height: 220px; display: block; }
+
     /* Avisos */
-    .aviso { padding: 10px 12px; border-radius: 8px; font-size: .88rem; margin-bottom: 10px; }
-    .aviso.info { background: var(--azul-claro); color: var(--azul-osc); }
-    .aviso.ok { background: #e3f4ea; color: var(--verde); }
-    .aviso.error { background: #fde8e6; color: var(--rojo); }
-    .aviso.alerta { background: #fff4e5; color: var(--ambar); }
-    #toast { position: fixed; left: 50%; bottom: calc(76px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: #1d2433; color: #fff; padding: 10px 16px; border-radius: 10px; font-size: .9rem; z-index: 50; max-width: 92vw; box-shadow: 0 6px 18px rgba(0,0,0,.3); }
-    #banner-update { position: fixed; top: 0; left: 0; right: 0; z-index: 60; background: var(--verde); color: #fff; padding: 10px 14px; display: flex; gap: 10px; align-items: center; justify-content: space-between; padding-top: calc(10px + env(safe-area-inset-top)); }
-    #banner-update button { background: #fff; color: var(--verde); padding: 7px 12px; }
+    .aviso { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border-radius: 10px; font-size: 13px; line-height: 1.45; }
+    .aviso.info { background: var(--marino-claro); color: var(--marino); }
+    .aviso.ok { background: var(--verde-claro); color: var(--verde-texto); }
+    .aviso.error { background: #FFF6F5; color: var(--rojo); }
+    .aviso.alerta { background: var(--ambar-claro); color: #8A4B06; }
+    #toast { position: fixed; left: 50%; bottom: calc(88px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--texto); color: #fff; padding: 12px 16px; border-radius: 12px; font-size: 14px; z-index: 50; max-width: 92vw; box-shadow: 0 8px 24px rgba(0,0,0,.25); }
+    #banner-update { position: fixed; top: 0; left: 0; right: 0; z-index: 60; background: var(--verde); color: #fff; padding: 10px 16px; padding-top: calc(10px + env(safe-area-inset-top)); display: flex; gap: 10px; align-items: center; justify-content: space-between; font-size: 14px; }
+    #banner-update button { background: #fff; color: var(--verde); border: 0; border-radius: 8px; padding: 8px 12px; font-weight: 600; }
+
     /* Navegación inferior */
-    nav.tabs { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid var(--borde); display: grid; grid-template-columns: repeat(4, 1fr); z-index: 20; padding-bottom: env(safe-area-inset-bottom); }
-    nav.tabs button { background: none; color: var(--gris); border-radius: 0; padding: 8px 2px 10px; font-size: .72rem; display: flex; flex-direction: column; align-items: center; gap: 2px; position: relative; }
-    nav.tabs button .ico { font-size: 1.25rem; }
-    nav.tabs button.activo { color: var(--azul); }
-    nav.tabs .badge { position: absolute; top: 4px; left: 55%; background: var(--rojo); color: #fff; border-radius: 99px; font-size: .65rem; padding: 1px 6px; }
-    /* Listas */
-    ul.lista { list-style: none; margin: 0; padding: 0; }
-    ul.lista li { border: 1px solid #e4e7ec; border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; background: #fafbfc; }
-    ul.lista li .tit { font-weight: 600; font-size: .9rem; word-break: break-word; }
-    ul.lista li .sub { font-size: .78rem; color: var(--gris); margin: 3px 0 8px; }
-    ul.lista li.rechazado { border-color: #f4b4ac; background: #fff7f6; }
-    .vacio { text-align: center; color: var(--gris); font-style: italic; padding: 16px; font-size: .9rem; }
-    .login { max-width: 380px; margin: 40px auto; }
-    .login .logo { text-align: center; margin-bottom: 12px; }
-    .login .logo img { width: 72px; height: 72px; border-radius: 16px; }
-    .kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: .88rem; }
-    .kv dt { color: var(--gris); } .kv dd { margin: 0; word-break: break-all; }
+    nav.tabs { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid var(--linea); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); z-index: 20; padding: 8px 8px calc(10px + env(safe-area-inset-bottom)); }
+    nav.tabs button { background: none; border: 0; color: var(--gris); font-size: 11px; font-weight: 500; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0; min-height: 52px; }
+    nav.tabs .ico { padding: 4px 18px; border-radius: 999px; display: flex; position: relative; }
+    nav.tabs svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    nav.tabs button.activo { color: var(--marino); font-weight: 600; }
+    nav.tabs button.activo .ico { background: var(--marino-claro); }
+    nav.tabs .badge { position: absolute; top: -4px; right: 8px; background: #C2410C; color: #fff; border-radius: 999px; font-size: 10px; font-weight: 700; padding: 1px 6px; }
+
+    /* Pendientes y reportes */
+    .resumen { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .resumen div { background: #fff; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 2px; box-shadow: var(--sombra); }
+    .resumen b { font-family: var(--mono); font-size: 26px; font-weight: 600; line-height: 1.1; }
+    .resumen span { font-size: 12px; color: var(--gris); }
+    ul.lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+    ul.lista li.item { background: #fff; border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px; box-shadow: var(--sombra); }
+    ul.lista li.rechazado { outline: 1px solid var(--rojo-borde); }
+    .item .fila1 { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .item .piq { display: flex; align-items: baseline; gap: 8px; font-size: 12px; color: var(--gris); }
+    .item .piq b { font-family: var(--mono); font-size: 22px; font-weight: 600; color: var(--texto); }
+    .item .lin { font-size: 14px; line-height: 1.4; display: flex; gap: 8px; align-items: flex-start; }
+    .item .lin .tag-kv { margin-top: 2px; }
+    .item .det { font-size: 12px; color: var(--gris); }
+    .item .pie { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--gris); border-top: 1px solid #EEF1F5; padding-top: 10px; }
+    .item .motivo { font-size: 13px; line-height: 1.45; color: var(--rojo); background: #FFF6F5; border-radius: 8px; padding: 10px; }
+    .estado { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
+    .estado.espera { color: #8A4B06; background: var(--ambar-claro); }
+    .estado.rechazado { color: var(--rojo); background: var(--rojo-claro); }
+    .rep-fila { display: flex; align-items: center; gap: 12px; }
+    .rep-fila .info { flex: 1; display: flex; flex-direction: column; }
+    .rep-fila .info b { font-family: var(--mono); font-size: 15px; font-weight: 600; }
+    .rep-fila .info span { font-size: 12px; color: var(--gris); }
+    .vacio { text-align: center; color: var(--gris); padding: 28px 16px; font-size: 14px; background: #fff; border-radius: 14px; }
+    .buscador { display: flex; align-items: center; gap: 10px; background: #fff; border-radius: 12px; padding: 0 12px; height: 46px; border: 1px solid var(--borde); }
+    .buscador input { border: 0; height: 44px; padding: 0; outline: none; }
+    .buscador:focus-within { outline: 2px solid var(--ambar); outline-offset: 1px; }
+    .kv { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 14px; margin: 0; }
+    .kv dt { color: var(--gris); } .kv dd { margin: 0; word-break: break-word; }
+
+    /* Ingreso */
+    .hero { background: var(--marino); color: #fff; padding: calc(56px + env(safe-area-inset-top)) 28px 80px; position: relative; overflow: hidden; }
+    .hero .marca { width: 64px; height: 64px; border-radius: 16px; background: #fff; display: flex; align-items: center; justify-content: center; margin-bottom: 20px; }
+    .hero .sobre { font-family: var(--mono); font-size: 12px; letter-spacing: .12em; color: var(--ambar); font-weight: 600; }
+    .hero h1 { margin: 6px 0; font-size: 34px; line-height: 1.1; font-weight: 700; }
+    .hero p { margin: 0; font-size: 15px; line-height: 1.45; color: #C9D6E6; max-width: 320px; }
+    .hero .deco { position: absolute; right: -40px; top: 40px; opacity: .12; }
+    .login { max-width: 420px; margin: -48px auto 0; padding: 0 20px 24px; position: relative; }
+    .login .card { padding: 26px 22px 22px; gap: 18px; box-shadow: 0 12px 32px rgba(15,27,45,.12); border-radius: 20px; }
+    .login .card h2 { font-size: 20px; }
+    .login input { height: 50px; font-size: 16px; border-radius: 12px; }
+    .login .pie-login { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--gris); padding: 18px 8px 0; }
+    @media (prefers-reduced-motion: no-preference) { .card, .item { transition: box-shadow .15s; } }
   </style>
 </head>
-<body>
+<body class="sin-nav">
   <div id="banner-update" hidden>
     <span>Hay una versión nueva de la app.</span>
     <button type="button" id="btn-actualizar-app">Actualizar</button>
   </div>
 
-  <header class="top">
-    <h1>Perfilado de Aisladores<small id="hdr-sub">v3</small></h1>
-    <span id="chip-red" class="chip">En línea</span>
-  </header>
-
-  <!-- ============ LOGIN ============ -->
+  <!-- ============ INGRESO ============ -->
   <section id="vista-login" hidden>
-    <main>
-      <div class="card login">
-        <div class="logo"><img src="icons/icon-192.png" alt=""></div>
-        <h2 style="justify-content:center">Ingresar</h2>
-        <div id="login-msg"></div>
-        <form id="form-login" autocomplete="on">
-          <div class="campo">
-            <label for="login-usuario">Usuario</label>
-            <input id="login-usuario" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required>
-          </div>
-          <div class="campo">
-            <label for="login-clave">Clave</label>
-            <input id="login-clave" name="password" type="password" autocomplete="current-password" required>
-          </div>
-          <button class="btn btn-ancho" id="btn-login" type="submit">Ingresar</button>
-        </form>
-        <p class="ayuda" style="text-align:center;margin-top:12px">La clave la asigna el administrador desde la planilla.</p>
+    <div class="hero">
+      <svg class="deco" width="320" height="200" viewBox="0 0 320 200" aria-hidden="true"><path d="M0 60 L320 60 M40 60 L40 200 M280 60 L280 200" stroke="#fff" stroke-width="3" fill="none"/><path d="M40 60 Q160 130 280 60" stroke="#F2A900" stroke-width="3" fill="none"/></svg>
+      <div class="marca">
+        <svg width="36" height="40" viewBox="0 0 36 40" aria-hidden="true"><path d="M4 3 H32" stroke="#12355B" stroke-width="3" stroke-linecap="round"/><path d="M18 3 V8" stroke="#12355B" stroke-width="2.5"/><ellipse cx="18" cy="12" rx="9" ry="3" fill="none" stroke="#12355B" stroke-width="2.5"/><ellipse cx="18" cy="19" rx="9" ry="3" fill="none" stroke="#12355B" stroke-width="2.5"/><ellipse cx="18" cy="26" rx="9" ry="3" fill="none" stroke="#12355B" stroke-width="2.5"/><path d="M3 36 Q18 30 33 36" stroke="#F2A900" stroke-width="3" fill="none" stroke-linecap="round"/></svg>
       </div>
-    </main>
+      <div class="sobre">EPEC · LÍNEAS DE ALTA TENSIÓN</div>
+      <h1>Perfilado de aisladores</h1>
+      <p>Registro en campo de cadenas, con o sin señal.</p>
+    </div>
+    <div class="login">
+      <form id="form-login" class="card" autocomplete="on">
+        <h2>Ingresar</h2>
+        <div id="login-msg"></div>
+        <div class="campo">
+          <label for="login-usuario">Usuario</label>
+          <input id="login-usuario" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+        </div>
+        <div class="campo">
+          <label for="login-clave">Clave</label>
+          <input id="login-clave" name="password" type="password" autocomplete="current-password" required>
+        </div>
+        <button class="btn btn-ancho" id="btn-login" type="submit">Ingresar <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+        <p class="ayuda" style="text-align:center;margin:0;font-size:13px">La clave la asigna el administrador desde la planilla.</p>
+      </form>
+      <div class="pie-login"><span class="pill-red" id="chip-red-login" style="background:none;padding:0;color:var(--gris)">En línea</span><span class="mono" id="ver-login">v3</span></div>
+    </div>
   </section>
 
   <!-- ============ APP ============ -->
   <section id="vista-app" hidden>
+    <header class="top">
+      <div class="tit"><h1 id="hdr-titulo">Cargar piquete</h1><small id="hdr-sub">v3</small></div>
+      <span id="chip-red" class="pill-red">En línea</span>
+    </header>
     <main>
       <!-- CARGAR -->
-      <div id="tab-cargar" class="tab">
+      <div id="tab-cargar" class="tab" style="display:contents">
         <div id="aviso-catalogos"></div>
-        <form id="form-perfilado" novalidate>
-          <div class="card">
-            <h2><span class="num">1</span>Datos de cabecera</h2>
-            <div class="grid2 resp">
+        <form id="form-perfilado" novalidate style="display:flex;flex-direction:column;gap:14px">
+          <section class="card">
+            <h2><span class="num">01</span>Datos de cabecera</h2>
+            <div class="grid2">
               <div class="campo">
                 <label for="division">División <span class="req">*</span></label>
                 <select id="division"></select>
               </div>
               <div class="campo">
-                <label for="responsable">Jefe de trabajo / Resp. <span class="req">*</span></label>
+                <label for="responsable">Jefe de trabajo <span class="req">*</span></label>
                 <select id="responsable"></select>
               </div>
             </div>
             <div class="campo">
-              <label for="linea">Línea de Alta Tensión <span class="req">*</span></label>
-              <input id="linea" placeholder="Escribí para buscar (ej: abasto malvinas)" autocomplete="off" spellcheck="false">
+              <label for="linea">Línea de alta tensión <span class="req">*</span></label>
+              <div class="linea-wrap">
+                <span id="linea-kv" class="tag-kv" hidden></span>
+                <input id="linea" placeholder="Buscar (ej: abasto malvinas)" autocomplete="off" spellcheck="false">
+              </div>
               <div id="linea-sug" class="lista-sug" hidden></div>
               <div id="linea-ayuda" class="ayuda"></div>
             </div>
-            <div class="grid2 resp">
+            <div class="grid2">
               <div class="campo">
-                <label for="perfilador">Perfilador / Equipo <span class="req">*</span></label>
+                <label for="perfilador">Perfilador / equipo <span class="req">*</span></label>
                 <input id="perfilador" placeholder="Ej: TEREX" maxlength="60">
               </div>
               <div class="campo">
-                <label for="piquete">Piquete / Apoyo N° <span class="req">*</span></label>
-                <input id="piquete" placeholder="Ej: 19" maxlength="20" inputmode="text">
+                <label for="piquete">Piquete N° <span class="req">*</span></label>
+                <input id="piquete" placeholder="19" maxlength="20" inputmode="text">
                 <div id="piquete-ayuda" class="ayuda"></div>
               </div>
             </div>
-            <div class="campo">
-              <label>Ubicación GPS</label>
-              <div class="fila-btns" style="align-items:center">
-                <input id="gps" readonly style="flex:1;min-width:0" placeholder="Obteniendo GPS…">
-                <button type="button" class="btn-sec btn-chico" id="btn-gps">↻ GPS</button>
+            <div class="gps" id="gps-box">
+              <svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px;color:var(--verde)"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+              <div class="txt">
+                <span class="coord" id="gps">Obteniendo GPS…</span>
+                <span class="ayuda" id="gps-ayuda">Solicitando ubicación…</span>
               </div>
-              <div id="gps-ayuda" class="ayuda">Solicitando ubicación…</div>
+              <button type="button" id="btn-gps" aria-label="Actualizar GPS"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/></svg></button>
             </div>
-          </div>
+          </section>
 
-          <div class="card">
-            <h2><span class="num">2</span>Cadena y lecturas</h2>
-            <div class="grid2 resp">
-              <div class="campo">
-                <label for="tipo">Tipo de apoyo / cadena <span class="req">*</span></label>
-                <select id="tipo"></select>
-              </div>
-              <div class="campo">
-                <label for="cant">Aisladores por cadena</label>
-                <select id="cant"></select>
+          <section class="card">
+            <h2><span class="num">02</span>Cadena y lecturas</h2>
+            <div class="campo">
+              <span class="etq" id="tipo-etq">Tipo de apoyo <span class="req">*</span></span>
+              <select id="tipo" class="sr" tabindex="-1" aria-hidden="true"></select>
+              <div class="opciones" id="tipo-opciones" role="group" aria-labelledby="tipo-etq"></div>
+            </div>
+            <div class="fila-esp">
+              <span class="etq" id="cant-etq">Aisladores por cadena</span>
+              <select id="cant" class="sr" tabindex="-1" aria-hidden="true"></select>
+              <div class="stepper" role="group" aria-labelledby="cant-etq">
+                <button type="button" id="cant-menos" aria-label="Menos aisladores">−</button>
+                <output id="cant-valor" aria-live="polite">6</output>
+                <button type="button" id="cant-mas" aria-label="Más aisladores">+</button>
               </div>
             </div>
             <div class="grid2" id="box-lados">
               <div class="campo">
                 <label for="lado-a">Nombre lado A <span class="req" id="req-a"></span></label>
-                <input id="lado-a" placeholder="LADO A" maxlength="40">
+                <input id="lado-a" placeholder="Ej: hacia E.T. Abasto" maxlength="40">
               </div>
               <div class="campo" id="box-lado-b">
                 <label for="lado-b">Nombre lado B <span class="req" id="req-b"></span></label>
-                <input id="lado-b" placeholder="LADO B" maxlength="40">
+                <input id="lado-b" placeholder="Ej: hacia E.T. Malvinas" maxlength="40">
               </div>
             </div>
-            <p class="ayuda" style="margin-top:0">Aisladores numerados a partir del conductor. Enter pasa al casillero de abajo.</p>
+            <div class="tabs-lado" id="tabs-lado" role="tablist" hidden></div>
             <div id="matrices"></div>
-          </div>
+            <div class="ayuda" style="display:flex;gap:8px;align-items:center"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width:16px;height:16px"><path d="M12 5v14M5 12l7 7 7-7"/></svg>Numerados desde el conductor · Enter baja al siguiente</div>
+          </section>
 
-          <div class="card">
-            <h2><span class="num">3</span>Curva de perfilado</h2>
-            <div class="campo">
-              <label for="curva-sel">Ver curva de</label>
-              <select id="curva-sel"></select>
-            </div>
-            <canvas id="curva" class="lienzo"></canvas>
-          </div>
+          <section class="card">
+            <h2><span class="num">03</span>Curva de perfilado</h2>
+            <select id="curva-sel" class="sr" tabindex="-1" aria-hidden="true"></select>
+            <div class="chips" id="curva-chips" role="group" aria-label="Columna a graficar"></div>
+            <canvas id="curva" class="lienzo" role="img" aria-label="Curva de perfilado de la columna elegida"></canvas>
+          </section>
 
-          <div class="card">
-            <h2><span class="num">4</span>Observaciones</h2>
+          <section class="card">
+            <h2><span class="num">04</span>Observaciones</h2>
             <div class="campo">
+              <label for="obs" class="sr">Observaciones</label>
               <textarea id="obs" maxlength="500" placeholder="Estado general, aisladores dañados, etc."></textarea>
             </div>
             <div id="form-msg"></div>
-            <button type="submit" class="btn btn-ancho" id="btn-guardar">💾 Guardar piquete</button>
-            <button type="button" class="btn-sec btn-ancho" id="btn-limpiar" style="margin-top:8px">Limpiar lecturas</button>
-          </div>
+            <button type="submit" class="btn btn-ancho" id="btn-guardar"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px"><path d="M5 4h11l3 3v13H5z M8 4v5h7V4 M8 20v-6h8v6"/></svg><span id="btn-guardar-txt">Guardar piquete</span></button>
+            <button type="button" class="btn-sec btn-ancho" id="btn-limpiar">Limpiar lecturas</button>
+          </section>
         </form>
       </div>
 
       <!-- PENDIENTES -->
-      <div id="tab-pendientes" class="tab" hidden>
-        <div class="card">
-          <h2>Envíos pendientes</h2>
-          <p class="ayuda" style="margin-top:0">Todo se guarda primero en el teléfono y se envía solo cuando hay señal.</p>
-          <div id="sync-msg"></div>
-          <ul id="lista-pendientes" class="lista"></ul>
-          <button type="button" class="btn btn-ancho" id="btn-sync">🔄 Enviar ahora</button>
+      <div id="tab-pendientes" class="tab" hidden style="display:contents">
+        <div class="resumen">
+          <div><b id="res-espera" style="color:var(--naranja)">0</b><span>En espera</span></div>
+          <div><b id="res-rech" style="color:var(--rojo)">0</b><span>Rechazados</span></div>
+          <div><b id="res-env" style="color:var(--verde)">0</b><span>Enviados hoy</span></div>
         </div>
+        <div id="sync-msg"></div>
+        <ul id="lista-pendientes" class="lista"></ul>
+        <button type="button" class="btn btn-ancho" id="btn-sync"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/></svg>Enviar ahora</button>
       </div>
 
       <!-- REPORTES -->
-      <div id="tab-reportes" class="tab" hidden>
-        <div class="card">
-          <h2>Reportes por línea</h2>
-          <div class="campo">
-            <input id="rep-filtro" placeholder="Filtrar líneas…" autocomplete="off">
-          </div>
-          <div id="rep-msg"></div>
-          <ul id="lista-lineas" class="lista"></ul>
-          <button type="button" class="btn-sec btn-ancho" id="btn-rep-actualizar">🔄 Actualizar lista</button>
+      <div id="tab-reportes" class="tab" hidden style="display:contents">
+        <div class="buscador">
+          <svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="color:var(--gris)"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/></svg>
+          <label for="rep-filtro" class="sr">Filtrar líneas</label>
+          <input id="rep-filtro" placeholder="Filtrar líneas…" autocomplete="off">
         </div>
+        <div id="rep-msg"></div>
+        <ul id="lista-lineas" class="lista"></ul>
+        <button type="button" class="btn-sec btn-ancho" id="btn-rep-actualizar"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/></svg>Actualizar lista</button>
       </div>
 
       <!-- AJUSTES -->
-      <div id="tab-ajustes" class="tab" hidden>
-        <div class="card">
+      <div id="tab-ajustes" class="tab" hidden style="display:contents">
+        <section class="card">
           <h2>Sesión</h2>
           <dl class="kv" id="info-sesion"></dl>
-          <div class="fila-btns" style="margin-top:12px">
-            <button type="button" class="btn-sec" id="btn-catalogos">🔄 Actualizar catálogos</button>
+          <div class="fila-btns">
+            <button type="button" class="btn-sec" id="btn-catalogos"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/></svg>Actualizar catálogos</button>
             <button type="button" class="btn-peligro" id="btn-salir">Cerrar sesión</button>
           </div>
-          <div id="ajustes-msg" style="margin-top:10px"></div>
-        </div>
-        <div class="card">
+          <div id="ajustes-msg"></div>
+        </section>
+        <section class="card">
           <h2>Servidor</h2>
-          <p class="ayuda" style="margin-top:0">Solo para el administrador. Dejar vacío para usar el servidor por defecto.</p>
+          <p class="ayuda" style="margin:0">Solo para el administrador. Dejar vacío para usar el servidor por defecto.</p>
           <div class="campo">
             <label for="api-url">Dirección del Apps Script (…/exec)</label>
             <input id="api-url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" spellcheck="false">
           </div>
-          <button type="button" class="btn-sec" id="btn-api-guardar">Guardar dirección</button>
-        </div>
+          <button type="button" class="btn-sec" id="btn-api-guardar" style="align-self:flex-start">Guardar dirección</button>
+        </section>
       </div>
     </main>
 
-    <nav class="tabs">
-      <button type="button" data-tab="cargar" class="activo"><span class="ico">📝</span>Cargar</button>
-      <button type="button" data-tab="pendientes"><span class="ico">📤</span>Pendientes<span class="badge" id="badge-pend" hidden>0</span></button>
-      <button type="button" data-tab="reportes"><span class="ico">📄</span>Reportes</button>
-      <button type="button" data-tab="ajustes"><span class="ico">⚙️</span>Ajustes</button>
+    <nav class="tabs" aria-label="Secciones">
+      <button type="button" data-tab="cargar" class="activo"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4l10-10-4-4L4 16z M13 7l4 4"/></svg></span>Cargar</button>
+      <button type="button" data-tab="pendientes"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 15v5h16v-5"/></svg><span class="badge" id="badge-pend" hidden>0</span></span>Pendientes</button>
+      <button type="button" data-tab="reportes"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7z M14 3v5h5 M10 13h6 M10 17h6"/></svg></span>Reportes</button>
+      <button type="button" data-tab="ajustes"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg></span>Ajustes</button>
     </nav>
   </section>
 
-  <div id="toast" hidden></div>
+  <div id="toast" role="status" hidden></div>
 
   <script src="config.js"></script>
   <script src="vendor/jspdf.umd.min.js" defer></script>

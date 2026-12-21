@@ -8,7 +8,7 @@
     RD: { lados: ['A', 'B'], caras: ['EXT', 'INT'] }
   };
   var FASES = ['F1', 'F2', 'F3'];
-  var AZUL = [0, 0, 128], AMARILLO = [255, 255, 0], GRIS = [91, 100, 114], LINEA = [11, 79, 168];
+  var AZUL = [18, 53, 91], AMARILLO = [255, 228, 138], AMBAR = [242, 169, 0], GRIS = [91, 107, 127], LINEA = [18, 53, 91];
   var M = 12, ANCHO = 210, ALTO = 297;
 
   // jsPDF con fuentes estándar solo admite Latin-1
@@ -210,7 +210,8 @@
     doc.setTextColor(0, 0, 0);
     doc.setDrawColor.apply(doc, LINEA); doc.setFillColor.apply(doc, LINEA); doc.setLineWidth(0.5);
     for (var k = 1; k < pts.length; k++) doc.line(X(pts[k - 1].x), Y(pts[k - 1].y), X(pts[k].x), Y(pts[k].y));
-    pts.forEach(function (p) { doc.circle(X(p.x), Y(p.y), 0.7, 'F'); });
+    doc.setFillColor.apply(doc, AMBAR); doc.setLineWidth(0.3);
+    pts.forEach(function (p) { doc.circle(X(p.x), Y(p.y), 0.9, 'FD'); });
     doc.setLineWidth(0.2); doc.setDrawColor(0, 0, 0);
   }
 
