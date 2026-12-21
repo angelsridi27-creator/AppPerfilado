@@ -1,6 +1,6 @@
 # Perfilado de Cadenas de Aisladores — v3
 
-Versión nueva, en paralelo a la v2 (la de la raíz del repo, que sigue funcionando sin cambios).
+Versión nueva (actual: **3.2.0**, carga paso a paso), en paralelo a la v2 (la de la raíz del repo, que sigue funcionando sin cambios).
 
 - **App:** https://angelsridi27-creator.github.io/AppPerfilado/v3/
 - **Planilla:** `App_Perfilado_v3` (Drive de angelsridi27@gmail.com)
@@ -23,6 +23,12 @@ Versión nueva, en paralelo a la v2 (la de la raíz del repo, que sigue funciona
 | Actualizaciones | El service worker servía siempre la versión vieja | Red primero + aviso "Hay una versión nueva" |
 | Seguridad web | `innerHTML` con datos | Todo con `textContent`, CSP estricta, sin librerías externas en tiempo de ejecución |
 | Planilla | Textos podían interpretarse como fórmulas | Se neutralizan los textos que empiezan con `= + - @` |
+
+## Cómo se carga un piquete (3.2.0)
+1. **Cabecera**: línea, división, jefe, equipo, piquete y GPS (queda guardado para el siguiente piquete).
+2. **Cadena**: tipo de apoyo, cantidad de aisladores y nombre de los lados.
+3. **Lecturas**: una columna por vez (lado · fase · cara), con casilleros grandes y la curva al costado. Enter baja al aislador siguiente y, al final de la columna, pasa a la próxima.
+4. **Revisar**: resumen, tablas completas, curvas y observaciones → **Guardar piquete N**. Después vuelve al paso 1 con el piquete siguiente sugerido.
 
 ## Planilla `App_Perfilado_v3`
 

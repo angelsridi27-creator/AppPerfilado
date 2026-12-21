@@ -3,14 +3,13 @@
  * - HTML/JS: primero red (con límite de tiempo), si no hay señal usa la copia guardada.
  * - Nunca intercepta las llamadas al Apps Script (POST a script.google.com).
  */
-var VERSION = '3.1.0';
+var VERSION = '3.2.0';
 var PREFIJO = 'perfilado-v3-';
 var CACHE = PREFIJO + VERSION;
 var APP = [
   './', './index.html', './app.js', './pdf.js', './config.js', './manifest.webmanifest',
   './vendor/jspdf.umd.min.js', './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png',
-  './fonts/plex-sans-400.woff2', './fonts/plex-sans-500.woff2', './fonts/plex-sans-600.woff2', './fonts/plex-sans-700.woff2',
-  './fonts/plex-mono-500.woff2', './fonts/plex-mono-600.woff2'
+  './fonts/manrope-400.woff2', './fonts/manrope-600.woff2', './fonts/manrope-700.woff2', './fonts/manrope-800.woff2'
 ];
 
 self.addEventListener('install', function (e) {

@@ -8,7 +8,7 @@
     RD: { lados: ['A', 'B'], caras: ['EXT', 'INT'] }
   };
   var FASES = ['F1', 'F2', 'F3'];
-  var AZUL = [18, 53, 91], AMARILLO = [255, 228, 138], AMBAR = [242, 169, 0], GRIS = [91, 107, 127], LINEA = [18, 53, 91];
+  var AZUL = [29, 78, 216], AMARILLO = [255, 247, 214], AMBAR = [255, 255, 255], GRIS = [100, 116, 139], LINEA = [29, 78, 216];
   var M = 12, ANCHO = 210, ALTO = 297;
 
   // jsPDF con fuentes estándar solo admite Latin-1
