@@ -3,7 +3,9 @@
 // Usuarios: los mismos del Portal de Mantenimiento (Firebase, proyecto real ot-cuadrillas). La clave de la API
 // no es secreta: identifica el proyecto. Quién puede usar la app se habilita en el portal (Usuarios → Perfilado).
 window.PERFILADO_CONFIG = Object.freeze({
-  VERSION: '3.3.1',
+  VERSION: '3.4.0',
+  // Lectura por debajo de este valor se pinta en naranja ("bajo") en el dibujo de la cadena. null = sin marcar.
+  UMBRAL_BAJO: null,
   FIREBASE_API_KEY: 'AIzaSyBGU7LNm1I36GN_vjzOmEHO6yVB1oClMFo',
   DOMINIO_USUARIOS: 'cuadrillas.app',
   AUTH_URL: 'https://identitytoolkit.googleapis.com/v1',

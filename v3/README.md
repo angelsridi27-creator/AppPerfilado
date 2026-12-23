@@ -1,6 +1,8 @@
 # Perfilado de Cadenas de Aisladores — v3
 
-Versión actual: **3.3.0** (carga paso a paso; usuarios del Portal de Mantenimiento).
+Versión actual: **3.4.0** (carga paso a paso; usuarios del Portal de Mantenimiento; diseño "Esquema de la cadena": tema oscuro azul petróleo y las lecturas se cargan sobre el dibujo de la cadena de aisladores).
+
+Las lecturas del perfilador son **adimensionales** (sin unidad). `UMBRAL_BAJO` en `config.js` (hoy `null`) define desde qué valor un aislador se pinta en naranja como "bajo"; mientras sea `null` no se marca ninguno.
 
 - **App:** https://angelsridi27-creator.github.io/AppPerfilado/v3/
 - **Planilla:** `App_Perfilado_v3` (Drive de angelsridi27@gmail.com)

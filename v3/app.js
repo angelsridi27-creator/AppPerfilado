@@ -427,8 +427,8 @@
         var v = valores[c.key + '|' + n];
         if (v !== undefined) inp.value = v;
         col.appendChild(el('div', { class: 'fila-ais' }, [
-          el('span', { class: 'n', text: String(n), 'aria-hidden': 'true' }),
           el('label', { for: id, text: 'Aislador ' + n }),
+          dibujoAislador(),
           inp
         ]));
       }
@@ -446,6 +446,21 @@
     document.querySelectorAll('#matrices input').forEach(validarCelda);
     mostrarColumna(state.col, false);
     dibujarCurva();
+  }
+
+  // Un aislador de vidrio visto de costado: caperuza, plato con faldones y perno (dibujo fijo, sin datos del usuario)
+  var SVG_AISLADOR = '<svg class="ais" width="108" height="62" viewBox="0 0 108 62" aria-hidden="true">' +
+    '<rect x="45" y="0" width="18" height="15" rx="3" fill="url(#metal)"/><rect x="43" y="12" width="22" height="4" rx="1.5" fill="#6F8691"/>' +
+    '<path class="vidrio" d="M42 15 C30 17 14 23 5 30 Q3 33 7 34 Q12 36 17 36 Q19 41 24 41 Q29 41 30 36 Q35 35.5 39 36 Q41 44 54 44.5 Q67 44 69 36 Q73 35.5 78 36 Q79 41 84 41 Q89 41 91 36 Q96 36 101 34 Q105 33 103 30 C94 23 78 17 66 15 Z"/>' +
+    '<path class="sombra" d="M8 33 Q54 27 100 33" fill="none" stroke="#0B1E26" stroke-opacity=".35" stroke-width="1.5"/>' +
+    '<path class="brillo" d="M40 18 C30 20 19 24 12 29" fill="none" stroke="#FFFFFF" stroke-opacity=".55" stroke-width="2" stroke-linecap="round"/>' +
+    '<path class="brillo" d="M63 17 C70 18 76 20 80 22" fill="none" stroke="#FFFFFF" stroke-opacity=".55" stroke-width="1.2" stroke-linecap="round"/>' +
+    '<rect x="51" y="44" width="6" height="18" fill="url(#metal)"/></svg>';
+  function dibujoAislador() {
+    var t = document.createElement('div');
+    t.innerHTML = SVG_AISLADOR;
+    t.firstChild.addEventListener('click', function () { var i = this.parentNode.querySelector('input'); if (i) i.focus(); });
+    return t.firstChild;
   }
 
   function etiquetaCol(c, multi) { return (multi ? c.lado + ' · ' : '') + c.fase + ' ' + c.cara.toLowerCase(); }
@@ -468,7 +483,6 @@
       chips.appendChild(el('button', { type: 'button', class: 'chip' + (columnaLlena(j) ? ' lleno' : ''), 'aria-pressed': String(j === state.col),
         text: etiquetaCol(cc, multi), onclick: function () { mostrarColumna(j, true); } }));
     });
-    dibujarCurvaV();
     actualizarPie();
     if (enfocar) {
       var p = document.querySelector('#matrices .columna[data-col="' + state.col + '"] input');
@@ -486,47 +500,18 @@
     });
   }
 
-  // Curva vertical al costado de la columna que se está cargando (1 fila = 1 aislador)
-  function dibujarCurvaV() {
-    var cv = $('#curva-v'), c = state.cols && state.cols[state.col];
-    if (!c || !cv) return;
-    var cant = parseInt($('#cant').value, 10) || 6, filaH = 56, gap = 8, w = 64;
-    var h = cant * filaH + (cant - 1) * gap, dpr = window.devicePixelRatio || 1;
-    cv.style.height = h + 'px';
-    cv.width = w * dpr; cv.height = h * dpr;
-    var ctx = cv.getContext('2d');
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, w, h);
-    ctx.strokeStyle = '#E2E8F0'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(6, 4); ctx.lineTo(6, h - 4); ctx.stroke();
-    var pts = [];
-    for (var n = cant; n >= 1; n--) {
-      var inp = document.querySelector('#matrices input[data-key="' + c.key + '"][data-n="' + n + '"]');
-      var v = inp ? inp.value.trim().replace(',', '.') : '';
-      if (v !== '' && /^\d+(\.\d+)?$/.test(v)) pts.push({ i: cant - n, v: Number(v) });
-    }
-    if (!pts.length) return;
-    var max = escalaMax(Math.max.apply(null, pts.map(function (p) { return p.v; })));
-    var X = function (v) { return 12 + (v / max) * (w - 22); };
-    var Y = function (i) { return i * (filaH + gap) + filaH / 2; };
-    ctx.strokeStyle = '#1D4ED8'; ctx.lineWidth = 3; ctx.lineJoin = 'round';
-    ctx.beginPath();
-    pts.forEach(function (p, k) { if (k === 0) ctx.moveTo(X(p.v), Y(p.i)); else ctx.lineTo(X(p.v), Y(p.i)); });
-    ctx.stroke();
-    ctx.lineWidth = 2.5;
-    pts.forEach(function (p) {
-      ctx.beginPath(); ctx.arc(X(p.v), Y(p.i), 5, 0, Math.PI * 2);
-      ctx.fillStyle = '#FFFFFF'; ctx.fill(); ctx.strokeStyle = '#1D4ED8'; ctx.stroke();
-    });
-  }
-
   function validarCelda(inp) {
     var v = inp.value.trim().replace(',', '.');
     var lim = limites();
     var mal = v !== '' && (!/^\d+(\.\d+)?$/.test(v) || Number(v) < lim.valorMin || Number(v) > lim.valorMax);
     inp.classList.toggle('invalido', mal);
     var fila = inp.closest('.fila-ais');
-    if (fila) fila.classList.toggle('invalido', mal);
+    if (fila) {
+      var umbral = CFG.UMBRAL_BAJO;
+      fila.classList.toggle('invalido', mal);
+      fila.classList.toggle('lleno', v !== '' && !mal);
+      fila.classList.toggle('bajo', v !== '' && !mal && typeof umbral === 'number' && Number(v) < umbral);
+    }
     return !mal;
   }
 
@@ -537,7 +522,6 @@
     validarCelda(inp);
     var j = state.col, chip = $('#col-chips').children[j];
     if (chip) chip.classList.toggle('lleno', columnaLlena(j));
-    dibujarCurvaV();
     guardarBorrador();
   }
 
@@ -569,7 +553,8 @@
       var inp = document.querySelector('#matrices input[data-key="' + key + '"][data-n="' + n + '"]');
       if (inp && inp.value.trim() !== '' && validarCelda(inp)) pts.push({ x: n, y: Number(inp.value.replace(',', '.')) });
     }
-    dibujarGrafico(ctx, { x: 0, y: 0, w: w, h: h }, pts, cant, { colorLinea: '#1D4ED8', colorPunto: '#FFFFFF', fuente: 11, etiquetas: true });
+    dibujarGrafico(ctx, { x: 0, y: 0, w: w, h: h }, pts, cant, { colorLinea: '#5CD3F5', colorPunto: '#0B1E26', fuente: 11, etiquetas: true,
+      colorTexto: '#8FB0BD', colorGrilla: '#22414D', colorEtiqueta: '#E6F1F5', familia: 'Sora' });
   }
 
   function escalaMax(max) {
@@ -586,8 +571,9 @@
     var ymax = escalaMax(Math.max.apply(null, pts.map(function (p) { return p.y; }).concat([0])));
     var X = function (n) { return x0 + (cant === 1 ? ancho / 2 : (n - 1) * ancho / (cant - 1)); };
     var Y = function (v) { return y0 - (v / ymax) * alto; };
-    ctx.font = '700 ' + op.fuente + 'px Manrope, system-ui, sans-serif';
-    ctx.fillStyle = '#64748B'; ctx.strokeStyle = '#EEF2F7'; ctx.lineWidth = 1;
+    var fam = (op.familia || 'Manrope') + ', system-ui, sans-serif';
+    ctx.font = '700 ' + op.fuente + 'px ' + fam;
+    ctx.fillStyle = op.colorTexto || '#64748B'; ctx.strokeStyle = op.colorGrilla || '#EEF2F7'; ctx.lineWidth = 1;
     ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
     for (var i = 0; i <= 4; i++) {
       var v = ymax * i / 4, y = Y(v);
@@ -596,11 +582,11 @@
     }
     ctx.textAlign = 'center'; ctx.textBaseline = 'top';
     for (var n = 1; n <= cant; n++) ctx.fillText(String(n), X(n), y0 + 5);
-    ctx.font = '600 ' + op.fuente + 'px Manrope, system-ui, sans-serif';
+    ctx.font = '600 ' + op.fuente + 'px ' + fam;
     ctx.fillText('Aislador N° (desde el conductor)', x0 + ancho / 2, y0 + 7 + op.fuente);
-    ctx.font = '700 ' + op.fuente + 'px Manrope, system-ui, sans-serif';
+    ctx.font = '700 ' + op.fuente + 'px ' + fam;
     if (!pts.length) {
-      ctx.textBaseline = 'middle'; ctx.fillStyle = '#9AA6B5'; ctx.font = '600 13px Manrope, system-ui, sans-serif';
+      ctx.textBaseline = 'middle'; ctx.fillStyle = op.colorTexto || '#9AA6B5'; ctx.font = '600 13px ' + fam;
       ctx.fillText('Sin lecturas en esta columna', x0 + ancho / 2, y0 - alto / 2);
       return;
     }
@@ -612,7 +598,7 @@
     pts.forEach(function (p) {
       ctx.beginPath(); ctx.arc(X(p.x), Y(p.y), 5, 0, Math.PI * 2);
       ctx.fillStyle = op.colorPunto || op.colorLinea; ctx.fill(); ctx.strokeStyle = op.colorLinea; ctx.stroke();
-      if (op.etiquetas) { ctx.fillStyle = '#0F1B2D'; ctx.fillText(String(p.y), X(p.x), Y(p.y) - 8); }
+      if (op.etiquetas) { ctx.fillStyle = op.colorEtiqueta || '#0F1B2D'; ctx.fillText(String(p.y), X(p.x), Y(p.y) - 8); }
     });
   }
 
@@ -1104,6 +1090,7 @@
     $('#cant-mas').addEventListener('click', function () { cambiarCant(1); });
     // Los nombres de los lados se leen al mostrar cada columna y al revisar: no hace falta rearmar la matriz
     // (rearmarla mientras se carga una lectura borraba lo que se estaba escribiendo).
+    $('#ley-bajo').hidden = typeof CFG.UMBRAL_BAJO !== 'number';
     $('#curva-sel').addEventListener('change', dibujarCurva);
     $('#matrices').addEventListener('input', onInputMatriz);
     $('#matrices').addEventListener('keydown', onKeyMatriz);
