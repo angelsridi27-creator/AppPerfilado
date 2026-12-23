@@ -1,46 +1,14 @@
-const CACHE_NAME = 'perfilado-v2';
-const ASSETS = [
-  './',
-  './index.html',
-  './manifest.json',
-  'https://cdn.jsdelivr.net/npm/chart.js'
-];
-
-self.addEventListener('install', (e) => {
-  e.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS))
-  );
+/* La versión 2 se retiró. Este service worker reemplaza al viejo en los teléfonos que la tenían instalada:
+   borra su copia guardada y deja solo la página que lleva a la v3 (que tiene su propio service worker). */
+const CACHE = 'perfilado-pase-1';
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', './index.html', './manifest.json'])));
   self.skipWaiting();
 });
-
-self.addEventListener('activate', (e) => {
-  e.waitUntil(
-    caches.keys().then((keys) => {
-      return Promise.all(
-        keys.map((key) => {
-          if (key !== CACHE_NAME) {
-            return caches.delete(key);
-          }
-        })
-      );
-    })
-  );
-  self.clients.claim();
+self.addEventListener('activate', e => {
+  e.waitUntil(Promise.all([caches.delete('perfilado-v2'), self.clients.claim()]));
 });
-
-self.addEventListener('fetch', (e) => {
-  // Ignorar peticiones hacia Apps Script en el cache para manejarlas por IndexedDB
-  if (e.request.url.includes('script.google.com')) {
-    return;
-  }
-
-  e.respondWith(
-    caches.match(e.request).then((res) => {
-      return res || fetch(e.request).catch(() => {
-        if (e.request.mode === 'navigate') {
-          return caches.match('./index.html');
-        }
-      });
-    })
-  );
+self.addEventListener('fetch', e => {
+  if (e.request.mode !== 'navigate') return;
+  e.respondWith(fetch(e.request).catch(() => caches.open(CACHE).then(c => c.match('./index.html'))));
 });
