@@ -66,28 +66,95 @@
   function ApiError(code, message) { this.code = code; this.message = message; }
   function apiUrl() { return LS.get(K.api, '') || CFG.API_URL; }
 
-  function api(action, data, timeoutMs) {
+  // Pedido al Apps Script. Antes se asegura de tener un token de sesión vigente del portal; si el servidor
+  // dice que la sesión no vale, se renueva el token una vez y se reintenta.
+  function api(action, data, timeoutMs, reintento) {
     var url = apiUrl();
     if (!url) return Promise.reject(new ApiError('CONFIG', 'Falta configurar la dirección del servidor (Ajustes).'));
-    var body = Object.assign({ action: action, token: state.sesion ? state.sesion.token : '' }, data || {});
-    var ctrl = new AbortController();
-    var timer = setTimeout(function () { ctrl.abort(); }, timeoutMs || 30000);
-    return fetch(url, { method: 'POST', body: JSON.stringify(body), signal: ctrl.signal, redirect: 'follow', credentials: 'omit' })
-      .catch(function (e) {
-        throw new ApiError('RED', e && e.name === 'AbortError' ? 'El servidor tardó demasiado en responder.' : 'Sin conexión con el servidor.');
-      })
-      .then(function (res) {
-        return res.json().catch(function () { throw new ApiError('RED', 'Respuesta inválida del servidor (' + res.status + ').'); });
-      })
-      .then(function (json) {
-        if (!json || !json.ok) {
-          var err = new ApiError((json && json.code) || 'SERVIDOR', (json && json.message) || 'Error del servidor.');
-          if (err.code === 'AUTH' && action !== 'login') sesionPerdida(err.message);
-          throw err;
-        }
-        return json;
-      })
-      .finally(function () { clearTimeout(timer); });
+    return tokenVigente().then(function (token) {
+      var body = Object.assign({ action: action, token: token }, data || {});
+      var ctrl = new AbortController();
+      var timer = setTimeout(function () { ctrl.abort(); }, timeoutMs || 30000);
+      return fetch(url, { method: 'POST', body: JSON.stringify(body), signal: ctrl.signal, redirect: 'follow', credentials: 'omit' })
+        .catch(function (e) {
+          throw new ApiError('RED', e && e.name === 'AbortError' ? 'El servidor tardó demasiado en responder.' : 'Sin conexión con el servidor.');
+        })
+        .then(function (res) {
+          return res.json().catch(function () { throw new ApiError('RED', 'Respuesta inválida del servidor (' + res.status + ').'); });
+        })
+        .finally(function () { clearTimeout(timer); });
+    }).then(function (json) {
+      if (json && json.ok) return json;
+      var err = new ApiError((json && json.code) || 'SERVIDOR', (json && json.message) || 'Error del servidor.');
+      if (err.code === 'AUTH' && !reintento && state.sesion) {
+        return renovarToken(true).then(function () { return api(action, data, timeoutMs, true); });
+      }
+      if (err.code === 'AUTH' || err.code === 'PERMISO') sesionPerdida(err.message);
+      throw err;
+    });
+  }
+
+  // ---------------------------------------------------------------- sesión del portal (Firebase Authentication)
+  // Mismo usuario y contraseña que el Portal de Mantenimiento. Los usuarios cortos ("rojo.g") se completan
+  // con el dominio del portal; el administrador entra con su correo.
+  function correoDe(usuario) {
+    usuario = String(usuario || '').trim().toLowerCase();
+    return usuario.indexOf('@') >= 0 ? usuario : usuario + '@' + CFG.DOMINIO_USUARIOS;
+  }
+
+  function mensajeFirebase(codigo) {
+    codigo = String(codigo || '');
+    if (/INVALID_LOGIN_CREDENTIALS|INVALID_PASSWORD|EMAIL_NOT_FOUND|INVALID_EMAIL/.test(codigo)) return 'Usuario o contraseña incorrectos.';
+    if (/USER_DISABLED/.test(codigo)) return 'Tu usuario está deshabilitado.';
+    if (/TOO_MANY_ATTEMPTS/.test(codigo)) return 'Demasiados intentos. Esperá unos minutos y probá de nuevo.';
+    if (/TOKEN_EXPIRED|INVALID_REFRESH_TOKEN|USER_NOT_FOUND|INVALID_ID_TOKEN/.test(codigo)) return 'La sesión venció o cambió la contraseña. Ingresá de nuevo.';
+    return 'No se pudo ingresar (' + codigo + ').';
+  }
+
+  function pedirFirebase(url, opciones) {
+    return fetch(url, opciones)
+      .catch(function () { throw new ApiError('RED', 'Sin conexión. Para ingresar hace falta señal.'); })
+      .then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (j) {
+          if (!r.ok) throw new ApiError('AUTH', mensajeFirebase(j.error && j.error.message));
+          return j;
+        });
+      });
+  }
+
+  function ingresarFirebase(usuario, clave) {
+    return pedirFirebase(CFG.AUTH_URL + '/accounts:signInWithPassword?key=' + encodeURIComponent(CFG.FIREBASE_API_KEY), {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'omit',
+      body: JSON.stringify({ email: correoDe(usuario), password: clave, returnSecureToken: true })
+    }).then(function (j) {
+      return { idToken: j.idToken, refreshToken: j.refreshToken, exp: Date.now() + Number(j.expiresIn || 3600) * 1000 };
+    });
+  }
+
+  var renovando = null;
+  function renovarToken(forzar) {
+    var s = state.sesion;
+    if (!s || !s.refreshToken) return Promise.reject(new ApiError('AUTH', 'Ingresá de nuevo.'));
+    if (!forzar && s.idToken && s.exp > Date.now() + 120000) return Promise.resolve(s.idToken);
+    if (renovando) return renovando;
+    renovando = pedirFirebase(CFG.TOKEN_URL + '/token?key=' + encodeURIComponent(CFG.FIREBASE_API_KEY), {
+      method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, credentials: 'omit',
+      body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(s.refreshToken)
+    }).then(function (j) {
+      s.idToken = j.id_token; s.refreshToken = j.refresh_token || s.refreshToken;
+      s.exp = Date.now() + Number(j.expires_in || 3600) * 1000;
+      LS.set(K.sesion, s);
+      return s.idToken;
+    }).catch(function (e) {
+      if (e.code === 'AUTH') sesionPerdida(e.message);
+      throw e;
+    }).finally(function () { renovando = null; });
+    return renovando;
+  }
+
+  function tokenVigente() {
+    if (!state.sesion) return Promise.reject(new ApiError('AUTH', 'Ingresá con tu usuario del portal.'));
+    return renovarToken(false);
   }
 
   // ---------------------------------------------------------------- IndexedDB (cola de envío)
@@ -118,7 +185,8 @@
   };
 
   // ---------------------------------------------------------------- sesión
-  function sesionValida(s) { return s && s.token && s.exp && s.exp > Date.now() + 60000; }
+  // La sesión dura mientras exista el token de renovación (se pierde al cambiar la contraseña o si lo saca el portal)
+  function sesionValida(s) { return !!(s && s.refreshToken && s.version === 2); }
 
   function mostrarVista() {
     var logueado = sesionValida(state.sesion);
@@ -143,6 +211,7 @@
   function sinTension(linea) { return String(linea || '').replace(/^LAT\s+\d+\s*KV\s*/i, '').replace(/\s+-\s+/g, ' — '); }
 
   function sesionPerdida(msg) {
+    if (!state.sesion) return;
     state.sesion = null; LS.del(K.sesion);
     mostrarVista();
     aviso('#login-msg', 'alerta', msg + ' Lo que cargaste sigue guardado en el teléfono.');
@@ -150,19 +219,29 @@
 
   function onLogin(ev) {
     ev.preventDefault();
-    var btn = $('#btn-login');
-    btn.disabled = true; btn.textContent = 'Ingresando…';
+    var btn = $('#btn-login'), etiqueta = btn.firstChild;
+    var usuario = $('#login-usuario').value.trim();
+    btn.disabled = true; etiqueta.textContent = 'Ingresando… ';
     aviso('#login-msg', '', '');
-    api('login', { usuario: $('#login-usuario').value.trim(), clave: $('#login-clave').value }, 20000)
+    ingresarFirebase(usuario, $('#login-clave').value)
+      .then(function (t) {
+        state.sesion = { version: 2, idToken: t.idToken, refreshToken: t.refreshToken, exp: t.exp, usuario: usuario };
+        // El servidor confirma que el usuario está activo y tiene la app de perfilado habilitada en el portal
+        return api('yo', {}, 20000, true);
+      })
       .then(function (r) {
-        state.sesion = { token: r.token, usuario: r.usuario, nombre: r.nombre, rol: r.rol, exp: r.exp };
+        Object.assign(state.sesion, { usuario: r.usuario, nombre: r.nombre, rol: r.rol, admin: !!r.admin });
         LS.set(K.sesion, state.sesion);
         $('#login-clave').value = '';
         mostrarVista();
         return sincronizarCatalogos(true).then(function () { sincronizarCola(); });
       })
-      .catch(function (e) { aviso('#login-msg', 'error', e.message); })
-      .finally(function () { btn.disabled = false; btn.textContent = 'Ingresar'; });
+      .catch(function (e) {
+        state.sesion = null; LS.del(K.sesion);
+        mostrarVista();
+        aviso('#login-msg', 'error', e.message);
+      })
+      .finally(function () { btn.disabled = false; etiqueta.textContent = 'Ingresar '; });
   }
 
   // ---------------------------------------------------------------- catálogos
@@ -804,6 +883,7 @@
           }).catch(function (e) {
             it.intentos++; it.error = e.message;
             if (e.code === 'VALIDACION' || e.code === 'NO_ENCONTRADO') it.estado = 'rechazado';
+            if (e.code === 'AUTH' || e.code === 'PERMISO') { it.error = 'Esperando que vuelvas a ingresar'; it.intentos--; falloRed = true; }
             else falloRed = true;
             return idb.poner(it);
           });
@@ -960,7 +1040,7 @@
   function renderAjustes() {
     var dl = $('#info-sesion'); dl.textContent = '';
     var s = state.sesion || {};
-    [['Usuario', s.usuario], ['Nombre', s.nombre], ['Rol', s.rol], ['Sesión vence', s.exp ? fmtFecha(s.exp) : ''],
+    [['Usuario', s.usuario], ['Nombre', s.nombre], ['Cuenta', 'Portal de Mantenimiento' + (s.admin ? ' (administrador)' : '')],
      ['Catálogos', state.cat ? state.cat.lineas.length + ' líneas · ' + fmtFecha(state.cat.fecha) : 'sin descargar'],
      ['Versión', CFG.VERSION]].forEach(function (kv) {
       dl.appendChild(el('dt', { text: kv[0] })); dl.appendChild(el('dd', { text: kv[1] || '—' }));
@@ -1023,9 +1103,8 @@
     $('#cant').addEventListener('change', function () { marcarCant(); construirMatrices(); guardarBorrador(); });
     $('#cant-menos').addEventListener('click', function () { cambiarCant(-1); });
     $('#cant-mas').addEventListener('click', function () { cambiarCant(1); });
-    var renombrar = debounce(function () { construirMatrices(); }, 400);
-    $('#lado-a').addEventListener('input', renombrar);
-    $('#lado-b').addEventListener('input', renombrar);
+    // Los nombres de los lados se leen al mostrar cada columna y al revisar: no hace falta rearmar la matriz
+    // (rearmarla mientras se carga una lectura borraba lo que se estaba escribiendo).
     $('#curva-sel').addEventListener('change', dibujarCurva);
     $('#matrices').addEventListener('input', onInputMatriz);
     $('#matrices').addEventListener('keydown', onKeyMatriz);

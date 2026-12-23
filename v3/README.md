@@ -1,16 +1,25 @@
 # Perfilado de Cadenas de Aisladores — v3
 
-Versión nueva (actual: **3.2.0**, carga paso a paso), en paralelo a la v2 (la de la raíz del repo, que sigue funcionando sin cambios).
+Versión actual: **3.3.0** (carga paso a paso; usuarios del Portal de Mantenimiento).
 
 - **App:** https://angelsridi27-creator.github.io/AppPerfilado/v3/
 - **Planilla:** `App_Perfilado_v3` (Drive de angelsridi27@gmail.com)
-- **Backend:** script vinculado a la planilla, proyecto "Perfilado v3 - Backend" (copia en `v3/apps-script/Codigo.gs`)
+- **Backend:** script vinculado a la planilla, proyecto "Perfilado v3 - Backend". El código vive en el repositorio privado **apps-script-epec**, carpeta `Perfilado/`: cada cambio en `main` se publica solo (GitHub Actions → workflow *Perfilado*). No editar en script.google.com.
+
+## Usuarios y contraseñas (desde la 3.3.0)
+- Se entra con el **mismo usuario y contraseña del Portal de Mantenimiento** (Firebase, proyecto real `ot-cuadrillas`).
+- Quién puede usar la app se maneja en el portal: **Usuarios → columna "Perfilado"** (No / Habilitado). Lo ve y lo cambia quien tenga la sección Usuarios. El administrador entra siempre.
+- Contraseña nueva, desactivar o eliminar a alguien: también desde el portal, como con cualquier usuario. Un cambio tarda hasta 5 minutos en notarse en la app; si se cambia la contraseña, la app pide ingresar de nuevo.
+- Las empresas privadas (rol Empresa) no pueden usarla.
+- La hoja `Usuarios` de la planilla ya no se usa (queda oculta si existía).
+- Cómo valida el servidor: la app manda el token de sesión de Firebase; el script lee con ese token el perfil del usuario en la base del portal (Firebase rechaza tokens vencidos o inventados) y revisa `activo` y `perfilado`.
+- Si algún día se activa la verificación obligatoria de **App Check** en Firestore del portal, hay que revisar este mecanismo (la lectura del perfil la hace el script sin App Check).
 
 ## Qué cambia respecto de la v2
 
 | Tema | v2 | v3 |
 |---|---|---|
-| Acceso | URL abierta, cualquiera puede escribir | Usuario y clave; token firmado (HMAC) que vence a los 30 días |
+| Acceso | URL abierta, cualquiera puede escribir | Usuario y contraseña del portal; acceso habilitado uno por uno desde el portal |
 | Validación | Solo en el teléfono | En el servidor: línea, división, responsable y tipo deben existir en los catálogos; valores numéricos entre 0 y 200; columnas según el tipo de apoyo |
 | Datos guardados | Bloques con celdas combinadas por línea | Tablas planas `Registros` (1 fila por piquete) + `Lecturas` (1 fila por aislador) |
 | División y jefe de trabajo | Se pedían pero no se guardaban | Se guardan |
@@ -39,26 +48,22 @@ Versión nueva (actual: **3.2.0**, carga paso a paso), en paralelo a la v2 (la d
 | `Lineas` | Catálogo de líneas (casilla `Activa`). |
 | `Responsables` | División + jefe de trabajo (casilla `Activo`). |
 | `TiposApoyo` | Tipo, modo de matriz (`SS`, `SD_RS`, `RD`) y si exige nombrar los lados. |
-| `Usuarios` | Usuario, nombre, rol (`ADMIN`/`CARGA`), activo. La clave se guarda solo como hash. |
 | `Log` (oculta) | Errores e intentos de ingreso fallidos. |
 
 Menú **⚡ Perfilado v3** en la planilla:
 - **Configurar planilla**: crea lo que falte (se puede correr de nuevo sin perder datos).
-- **Establecer clave de usuario**: para dar de alta o cambiar la clave de alguien (primero agregar la fila en `Usuarios`).
 - **Importar perfilados de la planilla vieja (v2)**: lee `App_Perfilado` sin modificarla; no duplica lo ya importado.
-- **Limpiar caché**: después de editar catálogos o usuarios, para que se vea al instante (si no, se actualiza solo en ≤10 min).
+- **Limpiar caché**: después de editar catálogos, para que se vea al instante (si no, se actualiza solo en ≤10 min).
 
 Si una medición se cargó mal: cambiar su `Estado` a `ANULADO`. El reporte toma, por cada piquete, la última medición activa.
 
 ## Agregar un usuario
-1. En `Usuarios`, nueva fila: usuario (minúsculas, sin espacios), nombre, rol, tildar `Activo`.
-2. Menú **⚡ Perfilado v3 → Establecer clave de usuario**.
-3. Para bloquear a alguien: destildar `Activo` (su sesión deja de funcionar en ≤5 min).
+Desde el portal: Usuarios → crear el usuario (si no existe) → en la columna **Perfilado** tocar "No" para que pase a "Habilitado".
 
 ## Publicar cambios
 - **App:** editar archivos en `v3/`, subir `VERSION` en `config.js` **y** en `sw.js` (si no, los teléfonos no se enteran).
-- **Backend:** pegar `v3/apps-script/Codigo.gs` en el editor del script → Guardar → **Implementar → Administrar implementaciones → editar (lápiz) → Versión: Nueva → Implementar**. Así se mantiene la misma URL `/exec`.
+- **Backend:** editar `Perfilado/Codigo.gs` en el repositorio **apps-script-epec** y subirlo a `main`: GitHub Actions lo sube al script y publica una versión nueva con la misma URL `/exec`.
 
 ## API (POST, cuerpo JSON en texto plano)
-`login {usuario, clave}` · `catalogos {token}` · `guardar {token, registro}` · `lineas {token}` · `reporte {token, linea}` · `ping`.
-Respuestas `{ok:true,…}` o `{ok:false, code, message}` con `code` = `AUTH` | `VALIDACION` | `NO_ENCONTRADO` | `OCUPADO` | `SERVIDOR`.
+`yo {token}` · `catalogos {token}` · `guardar {token, registro}` · `lineas {token}` · `reporte {token, linea}` · `ping`.
+Respuestas `{ok:true,…}` o `{ok:false, code, message}` (`token` = token de sesión de Firebase del portal) con `code` = `AUTH` | `PERMISO` | `VALIDACION` | `NO_ENCONTRADO` | `OCUPADO` | `SERVIDOR`.

@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#FFFFFF">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; worker-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; worker-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'none'; object-src 'none'">
   <title>Perfilado de Aisladores v3</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png">
@@ -223,7 +223,7 @@
       </div>
       <span class="sobre">Perfilado de aisladores</span>
       <h1 class="grande">Hola, ingresá<br>para empezar</h1>
-      <p class="bajada">Lo que cargues se guarda en el teléfono aunque no haya señal.</p>
+      <p class="bajada">Con tu usuario y contraseña del <b>Portal de Mantenimiento</b>. Lo que cargues se guarda en el teléfono aunque no haya señal.</p>
       <div id="login-msg"></div>
       <form id="form-login" autocomplete="on">
         <div class="campo">
@@ -231,9 +231,10 @@
           <input id="login-usuario" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required>
         </div>
         <div class="campo">
-          <label for="login-clave">Clave</label>
+          <label for="login-clave">Contraseña</label>
           <input id="login-clave" name="password" type="password" autocomplete="current-password" required>
         </div>
+        <p class="ayuda" style="margin:0">¿No podés entrar? Pedile a un supervisor que te habilite la app de perfilado en el portal (Usuarios → Perfilado) o que te cambie la contraseña.</p>
         <button class="btn btn-ancho" id="btn-login" type="submit" style="margin-top:8px">Ingresar <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
       </form>
       <div class="pie-login"><span class="red" id="chip-red-login">En línea</span><span id="ver-login">v3</span></div>
@@ -412,6 +413,7 @@
         <p class="bajada">Tu sesión y el servidor.</p>
         <section class="card">
           <h2>Sesión</h2>
+          <p class="ayuda" style="margin:0">Los usuarios y las contraseñas se administran en el Portal de Mantenimiento.</p>
           <dl class="kv" id="info-sesion"></dl>
           <div class="fila-btns">
             <button type="button" class="btn-sec btn-chico" id="btn-catalogos"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/></svg>Actualizar catálogos</button>
