@@ -3,7 +3,7 @@
  * - HTML/JS: primero red (con límite de tiempo), si no hay señal usa la copia guardada.
  * - Nunca intercepta las llamadas al Apps Script (POST a script.google.com).
  */
-var VERSION = '3.3.0';
+var VERSION = '3.3.1';
 var PREFIJO = 'perfilado-v3-';
 var CACHE = PREFIJO + VERSION;
 var APP = [

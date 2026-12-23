@@ -429,8 +429,7 @@
         col.appendChild(el('div', { class: 'fila-ais' }, [
           el('span', { class: 'n', text: String(n), 'aria-hidden': 'true' }),
           el('label', { for: id, text: 'Aislador ' + n }),
-          inp,
-          el('span', { class: 'u', text: 'kV', 'aria-hidden': 'true' })
+          inp
         ]));
       }
       cont.appendChild(col);
@@ -598,7 +597,7 @@
     ctx.textAlign = 'center'; ctx.textBaseline = 'top';
     for (var n = 1; n <= cant; n++) ctx.fillText(String(n), X(n), y0 + 5);
     ctx.font = '600 ' + op.fuente + 'px Manrope, system-ui, sans-serif';
-    ctx.fillText('Aislador N° (desde el conductor) · kV', x0 + ancho / 2, y0 + 7 + op.fuente);
+    ctx.fillText('Aislador N° (desde el conductor)', x0 + ancho / 2, y0 + 7 + op.fuente);
     ctx.font = '700 ' + op.fuente + 'px Manrope, system-ui, sans-serif';
     if (!pts.length) {
       ctx.textBaseline = 'middle'; ctx.fillStyle = '#9AA6B5'; ctx.font = '600 13px Manrope, system-ui, sans-serif';
